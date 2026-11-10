@@ -7,23 +7,23 @@
     "fold_sweep": "OPEN"
   },
   "notes": [
-    "UP TWLS is 25.13 mm tall; the cavity behind a 2.5 mm front wall is 21.5 mm. As placed it needs 3.6 mm of relief in the OEM cover. The SOW layout (p.9) shows no compute board at all, so its real location is unknown: recessed into the seat, run without the stock cooler, or outside the seat unit."
+    "UP TWLS is 25.13 mm tall. At the modelled 27.0 mm depth the cavity behind a 2.5 mm wall is 24.5 mm, so it needs 0.6 mm of relief in the OEM cover; at the SOW's 24.0 mm it would need 3.6 mm. The SOW layout (p.9) shows no compute board, and the UP TWLS itself is named only in the task brief, not in the reference pack; the SOW says 'Intel N100 (or similar)'."
   ],
   "params": {
-    "ASSUMED": 22,
+    "ASSUMED": 24,
     "DATASHEET": 9,
-    "PHOTO": 30,
-    "SOW": 43,
+    "PHOTO": 31,
+    "SOW": 44,
     "STANDARD": 12,
-    "total": 116,
-    "verified": 94
+    "total": 120,
+    "verified": 96
   },
   "interference": {
     "hits": [],
     "thread_engagements_excluded": 27
   },
   "depth_envelope": {
-    "limit_mm": 24.0,
+    "limit_mm": 27.0,
     "outside": [],
     "exempt_by_design": "housing screw heads stand 2.75 mm proud; clamp screws enter the seat; cable leaves the housing; compute checked separately"
   },
@@ -33,6 +33,11 @@
         "gap_mm": 0.1,
         "a": "upper_housing",
         "b": "sensor_window"
+      },
+      {
+        "gap_mm": 0.2,
+        "a": "lcd_module",
+        "b": "led_strip"
       },
       {
         "gap_mm": 0.3,
@@ -65,19 +70,14 @@
         "b": "lower_panel"
       },
       {
-        "gap_mm": 2.0,
-        "a": "upper_housing",
-        "b": "main_bracket"
-      },
-      {
         "gap_mm": 2.5,
         "a": "lower_bracket",
         "b": "compute_up_twls"
       },
       {
-        "gap_mm": 2.8,
-        "a": "upper_housing",
-        "b": "lcd_module"
+        "gap_mm": 2.51,
+        "a": "cover_glass",
+        "b": "led_strip"
       }
     ]
   },
@@ -85,9 +85,10 @@
     "part": "AAEON UP TWLS",
     "required_depth_mm": 25.13,
     "sow_added_depth_mm": 24.0,
-    "cavity_depth_mm": 21.5,
-    "protrusion_into_seat_cover_mm": 3.63,
-    "assumed_cover_relief_mm": 6.0,
+    "modelled_depth_mm": 27.0,
+    "cavity_depth_mm": 24.5,
+    "protrusion_into_seat_cover_mm": 0.63,
+    "assumed_cover_relief_mm": 2.0,
     "placement_evidence": "none in the references"
   },
   "fastener_count": {
@@ -100,35 +101,35 @@
     "reconciliation": "six of the nine photo screws sit on the SOW p.9 positions within 1-4 mm; top-centre and the lower panel's upper pair are as-built additions"
   },
   "mass": {
-    "added_total_g": 2749.0,
+    "added_total_g": 2790.0,
     "by_material_g": {
-      "abs": 431.7,
+      "abs": 458.5,
       "glass": 422.3,
-      "datasheet": 1010.1,
-      "al6082": 776.8,
-      "steel": 108.6
+      "datasheet": 1034.1,
+      "al6082": 758.7,
+      "steel": 116.5
     },
     "cog_mm": [
-      13.1,
-      -107.5,
-      -16.0
+      12.9,
+      -107.8,
+      -17.3
     ],
     "cog_from_hinge_mm": {
-      "up": 248.5,
-      "forward": 109.0
+      "up": 248.2,
+      "forward": 107.7
     },
     "hinge_moment_Nm": {
-      "stowed": 2.94,
-      "deployed": 6.7,
-      "max": 7.31,
+      "stowed": 2.95,
+      "deployed": 6.79,
+      "max": 7.4,
       "angle_of_max_deg": 65
     },
     "by_part_g": {
-      "main_bracket": 622.4,
+      "main_bracket": 604.3,
       "cover_glass": 422.3,
       "lcd_module": 420.0,
-      "upper_housing": 239.3,
-      "lower_panel": 192.4,
+      "upper_housing": 255.4,
+      "lower_panel": 203.1,
       "compute_up_twls": 150.0,
       "dcdc_converter": 150.0,
       "cable_and_connector": 150.0,
@@ -137,24 +138,25 @@
       "m5_housing_screw": 41.4,
       "m5_clamp_screw": 40.8,
       "usb_4g_dongle": 30.0,
+      "standoff": 27.9,
       "led_driver_board": 25.0,
-      "standoff": 20.0,
+      "led_strip": 15.0,
       "lcd_bracket_L": 13.0,
       "lcd_bracket_R": 13.0,
+      "sensor_dimmer_seat_pcba": 12.0,
       "terminal_driver_skip": 11.0,
       "terminal_trip_start": 11.0,
       "low1_tab_L": 7.6,
       "low1_tab_R": 7.6,
       "m4_lcd_screw": 6.4,
-      "light_sensor_board": 3.0,
       "sensor_window": 0.1
     }
   },
   "fold_sweep": {
-    "max_swept_radius_added_mm": 488.7,
-    "max_swept_radius_oem_seat_mm": 511.7,
-    "extra_swept_radius_mm": -23.0,
-    "hangs_below_seat_when_deployed_mm": 26.75,
+    "max_swept_radius_added_mm": 489.2,
+    "max_swept_radius_oem_seat_mm": 513.7,
+    "extra_swept_radius_mm": -24.4,
+    "hangs_below_seat_when_deployed_mm": 29.75,
     "cab_clearance": "photo_14: nearest fixed cab feature in the sweep is the belt buckle to the right of the lower panel, which the cable connector points at; no dimensioned cab geometry, so not evaluated numerically",
     "confidence": "low"
   }

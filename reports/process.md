@@ -4,7 +4,7 @@
 
 ```
 pip install -r requirements.txt          # plus system packages libosmesa6 libegl1 for offscreen rendering
-python build.py                          # validate params, build 59 bodies, run checks, write STEP/STL, BOM, dimensions.md
+python build.py                          # validate params, build 60 bodies, run checks, write STEP/STL, BOM, dimensions.md
 python tools/metrology_studio.py         # two-view triangulation from the studio exposures (needs reference/)
 python tools/compare.py <tag>            # photo-matched renders, overlays, edge diffs, outline error (needs reference/)
 python tools/render.py                   # exploded, section, internal layout, deployed
@@ -56,7 +56,12 @@ modelled the simpler one and say so.
    the depth-dependent numbers from that photo are soft.
 9. **Seat cover as a slab.** The rim and the yellow strip face a camera that is below them, so the cover
    rolls toward the front. First model had a square-edged slab with the strip on top.
-10. **Brief's "hinge at the bottom of the stowed face".** The SOW side profile puts the pivot about
+10. **Main bracket outline.** Read the bottom edge 9 mm low by taking a green PCB's edge for the green
+    bracket's. Caught by the reviewer, not by me.
+11. **Housing depth.** I measured 27 mm from photo B, tested it, and kept the SOW's 24 because it was one
+    view. The reviewer read the same photo independently and got more. I should have weighted a direct
+    photo of the as-built above a pre-build CAD callout marked "approximately".
+12. **Brief's "hinge at the bottom of the stowed face".** The SOW side profile puts the pivot about
     125 mm behind the face. That matters: it is why the unit pulls the stowed seat open.
 
 ## Iteration log (housing outline, mean distance to the photo edge, mm)
@@ -69,13 +74,37 @@ modelled the simpler one and say so.
 | 3 | Silhouette correction (widths −2.3 to −2.6 mm per side), P14 camera from PnP | 1.46 | 4.31 | 2.80 |
 | 4 | Parameter-file repair, lower panel −1 mm per side | 1.27 | 3.96 | 2.34 |
 | 5 | Seat cover rebuilt, yellow strip, cable tail | 1.27 | 3.96 | 2.34 |
-| test | Depth 27 mm instead of 24 (not adopted) | 1.70 | 3.42 | 2.34 |
-| test | Depth 30 mm (not adopted) | 1.70 | 2.84 | 2.34 |
+| test | Depth 27 mm instead of 24 | 1.70 | 3.42 | 2.34 |
+| test | Depth 30 mm | 1.70 | 2.84 | 2.34 |
+| 6 | After independent review: depth 27, lower panel narrower, connector moved, bracket edge, strip, extra boards | 1.65 | 3.24 | 2.26 |
+| 7 | Top edge +0.6, lower panel +1 mm per side and +1 mm tall; **metric changed** (split bridged, all points) | 1.54 | 3.45 | 2.41 |
 
-I stopped at iteration 5. The frontal view is near the floor of what this metric can resolve (the
-synthetic test gave 0.6 mm with perfect inputs). The three-quarter view would improve only by making the
-housing deeper than the SOW states, or by modelling the seat body properly, and I had evidence for
-neither that outweighed the SOW's own figure.
+Iteration 7's figures are not comparable with earlier rows: until then the outline could break at the
+split and measure only one housing. At iteration 7 a row-by-row pixel check on A has the sides within 3 px
+(1.5 mm) and top and bottom within 2–3 px. I stopped there. Further gains in B need the seat body modelled
+properly or a firmer depth figure, and I have neither.
+
+## Independent review
+
+A fresh reviewer, given only `reference/`, `compare/` and `reports/`, returned 24 findings. What I did:
+
+| Finding | Action |
+|---|---|
+| Housing side wall about 6 mm too shallow in B | Adopted 27 mm from my own solve of that photo; SOW's 24 kept on record. I had tested this myself and declined to act on one view; a second independent reading tipped it |
+| Cable connector 14 mm too high | Fixed; now within 1 mm of the photo. Tail re-routed back behind the shell |
+| Lower panel too wide | Trimmed; then found I had over-trimmed by 1 mm and put half back |
+| Yellow strip too short and at the wrong depth | Fixed |
+| Main bracket bottom edge 9 mm too low | Fixed. I had read the video board's edge as the bracket's (green on green) |
+| LCD bracket screw pitch 110 vs 100 | Fixed |
+| Orange strip under the LCD rendered as part of the LCD | Now a separate orange part |
+| "LED dimmer + seat detection" board missing | Added as an assumed board behind the sensor, and to the BOM |
+| BOM: 12 clamp screws but 6 seat plugs | Fixed, with the assumption stated |
+| Headline accuracy, scale confidence, tilt band, fastener tolerance, split tolerance overstated | Reports corrected |
+| SOW item 13 and the interim unit not mentioned | Added |
+| "p.10 thickness gives 26–27 mm" | Not accepted as stated: it applies the other side-profile image's scale. p.10's own scale gives 24.0 for the SOW CAD. The case for extra depth rests on photo B alone |
+| OEM seat body wrong in several places | Partly: hinge bracket recoloured to bare metal, lower end deepened, strip moved. Black corner pads and headrest still absent. Left as low confidence |
+| Screws render as plain discs | Not fixed. Positions are verified numerically instead |
+| Top-edge bevel visible in P14 | Not fixed; noted |
 
 ## Metrology method error floor (synthetic, from `tools/selftest_rectify.py`)
 

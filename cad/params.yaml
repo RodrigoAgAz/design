@@ -19,7 +19,7 @@
 # the OEM seat cover surface under the upper housing is at Z = -sow.added_depth.
 
 sow:
-  added_depth:        {value: 24.0, unit: mm, source: SOW, verified: true, note: "p.9 text and p.10 callout, 'approximately 24mm'. Housing is 61-63 px thick on p.10. B's visible side wall reads 27 +/- 3 mm, so the as-built part may be slightly deeper or flared at the base; 24 is kept."}
+  added_depth:        {value: 24.0, unit: mm, source: SOW, verified: true, note: "p.9 text and p.10 callout, 'approximately 24mm'. Housing is 61-63 px thick on p.10. This is the SOW design value and is recorded only; the model uses housing.depth, measured from photo B."}
   housing_screw_count: {value: 6, unit: count, source: SOW, verified: true, note: "p.8 text and render: 2 top, 2 mid, 2 low. As-built has 9 (see fasteners.as_built_count)."}
   clamp_fixing_count: {value: 6, unit: count, source: SOW, verified: true, note: "p.9: main bracket clamped to the seat back with six M5. Only two are visible on p.9 (blue dots); the other four are behind the LCD."}
   lcd_bracket_screw_count: {value: 4, unit: count, source: SOW, verified: true, note: "p.9: four M4 into tapped holes, two per purple bracket."}
@@ -69,18 +69,19 @@ fasteners:
 
 housing:
   upper_half_width: {value: 173.2, unit: mm, source: PHOTO, verified: true, photos: [A, B, P14], mean: 173.2, spread: 2.0, note: "Half-width; full width 346.4. A silhouette is +/-172.2 apparent and belongs to the wall's front edge (about 6 mm behind the face), giving 173.2. B's visible side wall then implies either 27 mm depth or about 2 mm of draft; neither is modelled. P14 171-173 apparent."}
-  top_y:             {value: 116.4, unit: mm, source: PHOTO, verified: true, photos: [A, P14], mean: 116.4, spread: 1.4, note: "Housing top edge. A gives 117.7, P14 gives 115.0 after depth correction. The active area starts 33.8 mm below the top edge."}
+  top_y:             {value: 117.0, unit: mm, source: PHOTO, verified: true, photos: [A, P14], mean: 116.4, spread: 1.4, note: "Housing top edge. A gives 117.7, P14 gives 115.0 after depth correction. A is weighted more because its camera is the better determined. The active area starts 34.4 mm below the top edge."}
   split_y:           {value: -196.0, unit: mm, source: PHOTO, verified: true, photos: [A, B, P14], mean: -196.1, spread: 0.3, note: "Split line centre. A -196.0, B -196.0, P14 -196.2. Top-to-split 313.5."}
   waist_y:           {value: -62.0, unit: mm, source: PHOTO, verified: true, photos: [A, P14], mean: -62.0, spread: 5.0, note: "Where the inward taper starts; the transition is blended so the exact start is soft."}
   split_half_width: {value: 140.4, unit: mm, source: PHOTO, verified: true, photos: [A, P14], mean: 140.4, spread: 2.0, note: "Upper housing half-width at the split. A 139.6 apparent; taper 0.243 per side in A, 0.26 in P14."}
   upper_corner_r:    {value: 25.0, unit: mm, source: PHOTO, verified: true, photos: [A], mean: 25.0, spread: 5.0, note: "Silhouette inset 4 mm at 11 mm below the top edge."}
   waist_blend_r:     {value: 60.0, unit: mm, source: ASSUMED, verified: false, note: "Taper start looks blended, not creased; radius is a visual estimate."}
-  lower_top_half_width: {value: 138.5, unit: mm, source: PHOTO, verified: true, photos: [A], mean: 138.5, spread: 2.0, note: "A 138.5 apparent just below the split; render-vs-photo pixel check then trimmed 0.8 mm. Full width 277."}
-  lower_bottom_half_width: {value: 131.5, unit: mm, source: PHOTO, verified: true, photos: [A, P14], mean: 131.5, spread: 3.0, note: "A 130.5 apparent near the bottom, corrected for the panel's depth there."}
-  lower_height: {value: 169.0, unit: mm, source: PHOTO, verified: true, photos: [A, P14], mean: 169.0, spread: 4.0, note: "Developed height of the lower panel along its face. A puts the bottom edge at about 171; P14 reads 4-5 mm shorter but its camera distance is not recoverable (PnP is flat from f = 1300 to 4900 px)."}
+  lower_top_half_width: {value: 138.0, unit: mm, source: PHOTO, verified: true, photos: [A, P14], mean: 138.0, spread: 2.0, note: "A 138.5 apparent just below the split; two pixel-level render checks (mine and the reviewer's) then trimmed it. Full width 276."}
+  lower_bottom_half_width: {value: 131.0, unit: mm, source: PHOTO, verified: true, photos: [A, P14], mean: 131.0, spread: 3.0, note: "A 130.5 apparent near the bottom. P14 reads 3 mm narrower still on its left edge."}
+  lower_height: {value: 170.0, unit: mm, source: PHOTO, verified: true, photos: [A, P14], mean: 170.0, spread: 4.0, note: "Developed height of the lower panel along its face. A puts the bottom edge at about 171; P14 reads 4-5 mm shorter but its camera distance is not recoverable (PnP is flat from f = 1300 to 4900 px)."}
   lower_corner_r:    {value: 18.0, unit: mm, source: PHOTO, verified: true, photos: [A], mean: 18.0, spread: 5.0, note: "Visual estimate from the rectified view."}
-  lower_tilt_deg:    {value: 7.5, unit: deg, source: PHOTO, verified: true, photos: [A+B], mean: 7.9, spread: 1.5, note: "Lower panel face tilts back from the split. Triangulated screw depths: z = -3.1 at 39 mm and -13.7 at 110 mm below the split. A plane hinged at the split fits at 7.2 deg; the two screw rows alone give 8.6 deg. S10 shows about 12 deg between the seat's two segments with the bend centred ~35 mm lower, so the as-built panel may have a short flat band before a steeper bend. Modelled as one plane."}
+  lower_tilt_deg: {value: 7.5, unit: deg, source: PHOTO, verified: true, photos: [A+B], mean: 7.9, spread: 2.5, note: "Lower panel face tilts back from the split. Triangulated screw depths: z = -3.1 at 39 mm and -13.7 at 110 mm below the split. A plane hinged at the split fits at 7.2 deg; the two screw rows alone give 8.6 deg; S10 shows 12 deg between the seat's two segments with the bend centred ~35 mm lower. Plausible range 7-12 deg. Modelled as one plane."}
   split_gap:         {value: 1.0,  unit: mm, source: PHOTO, verified: true, photos: [A, B], mean: 1.0, spread: 0.5, note: "Dark groove width between the two radiused edges."}
+  depth:             {value: 27.0, unit: mm, source: PHOTO, verified: true, photos: [B], mean: 27.0, spread: 3.0, note: "As-built depth of both housings. The side wall visible in B solves to 27.2 mm for the measured width; an independent review of the same photo read about 30. The SOW CAD is 24.0 (S10: 62 px at 0.387 mm/px). One view only: a base flare or a shadow line could also explain it. A and P14 cannot discriminate."}
   front_wall:        {value: 2.5,  unit: mm, source: ASSUMED, verified: false, note: "Not visible. Machined ABS; must leave room for 3 mm glass + 5.5 mm LCD + bracket within 24 mm."}
   side_wall:         {value: 4.0,  unit: mm, source: ASSUMED, verified: false, note: "Not visible."}
   edge_fillet:       {value: 8.0,  unit: mm, source: PHOTO, verified: true, photos: [B], mean: 8.0, spread: 3.0, note: "Front perimeter radius. In B the flat face ends at x = 167.5 and the base solves to 175.2."}
@@ -89,8 +90,7 @@ housing:
   sensor_y:          {value: -118.3, unit: mm, source: PHOTO, verified: true, photos: [A+B, P14], mean: -118.5, spread: 0.8, note: "On the centreline, 35.7 mm below the active area. A+B -117.7, P14 -119.3."}
   sensor_dia:        {value: 5.0,  unit: mm, source: PHOTO, verified: true, photos: [A, B, P14], mean: 4.8, spread: 0.9, note: "4.7 (A), 5.7 (B), 4.0 (P14)."}
   cable_exit_dia:    {value: 15.0, unit: mm, source: PHOTO, verified: true, photos: [P14, photo_03], mean: 15.0, spread: 3.0, note: "Circular connector with a metal ring on the lower panel's right-hand wall; size scaled against the adjacent screw head."}
-  cable_exit_s:      {value: 126.0, unit: mm, source: PHOTO, verified: true, photos: [P14], mean: 126.0, spread: 6.0, note: "Distance below the split. In A the cable instead appears at the lower-left corner: the two units differ, or the cable was re-routed."}
-
+  cable_exit_s: {value: 140.0, unit: mm, source: PHOTO, verified: true, photos: [P14, photo_03], mean: 140.0, spread: 4.0, note: "Distance below the split. Connector axis is 23 mm below the bottom-right screw in P14 and photo_03. In A the loom instead appears at the lower-left corner: the two units differ, or the cable was re-routed."}
 seat:
   # OEM cover outline from L9 (orthographic CAD), which the photos confirm once perspective is applied:
   # L9 half-width 199.5 at ~50 mm behind the housing front predicts A's silhouette at 189.4; measured 189.5.
@@ -108,13 +108,12 @@ seat:
   hinge_y:           {value: -356.0, unit: mm, source: SOW, verified: true, note: "S10: pivot hex centre, 476 mm below the housing top along the face. +/- 10 mm."}
   hinge_z:           {value: -125.0, unit: mm, source: SOW, verified: true, note: "S10: pivot centre 323 px behind the extended front-face line. +/- 10 mm."}
   deploy_angle:      {value: 90.0, unit: deg, source: ASSUMED, verified: false, note: "Stowed to seat-down rotation; nominal."}
-  yellow_half_len:   {value: 120.0, unit: mm, source: PHOTO, verified: true, photos: [A], mean: 120.0, spread: 5.0, note: "Yellow strip half-length along the top edge."}
-  compute_pocket_depth: {value: 6.0, unit: mm, source: ASSUMED, verified: false, note: "Relief cut into the OEM cover so the 25.13 mm compute module fits behind a 24 mm housing. Not evidenced; it is what the numbers require if the module is where I placed it."}
-
+  yellow_half_len: {value: 129.0, unit: mm, source: PHOTO, verified: true, photos: [A, B], mean: 129.0, spread: 5.0, note: "Yellow strip half-length; 249 mm apparent in A at about 40 mm behind the face. B puts it 20-30 mm behind the rim, between the black corner pads."}
+  compute_pocket_depth: {value: 2.0, unit: mm, source: ASSUMED, verified: false, note: "Relief in the OEM cover so the 25.13 mm compute module clears. With the 27 mm photo-derived depth only 0.6 mm is needed; with the SOW's 24 mm it would be 3.6 mm. Not evidenced."}
 brackets:
   thickness:          {value: 3.0, unit: mm, source: ASSUMED, verified: false, note: "Not measurable. Drives ~40 % of the bracket mass."}
   main_half_w:        {value: 128.5, unit: mm, source: SOW, verified: true, note: "L9 green plate, 322 px."}
-  main_bottom_y:      {value: -189.5, unit: mm, source: SOW, verified: true, note: "L9."}
+  main_bottom_y: {value: -180.8, unit: mm, source: SOW, verified: true, note: "L9: lower tabs end at 424 px. An earlier reading (-189.5) had taken the video board's bottom edge for the bracket's; caught in review."}
   main_top_y:         {value: 107.3, unit: mm, source: SOW, verified: true, note: "L9 top tabs."}
   main_tab_half_w:    {value: 150.0, unit: mm, source: SOW, verified: true, note: "L9 top tabs outer edge (376 px overall)."}
   main_tab_h:         {value: 16.7, unit: mm, source: SOW, verified: true, note: "L9: 21 px."}
@@ -140,6 +139,9 @@ boards:
   adb_h:        {value: 55.0, unit: mm, source: SOW, verified: true, note: "L9: about 69 px."}
   adb_cx:       {value: 18.8, unit: mm, source: SOW, verified: true, note: "L9."}
   adb_cy:       {value: -163.5, unit: mm, source: SOW, verified: true, note: "L9. Connectors face down toward the lower panel."}
+  lcd_bracket_hole_pitch: {value: 99.8, unit: mm, source: SOW, verified: true, note: "L9: the two holes on each purple bracket are 125 px apart."}
+  sensor_pcba_w: {value: 40.0, unit: mm, source: ASSUMED, verified: false, note: "SOW p.11 shows an 'LED dimmer + seat detection' module fed by the light sensor, and p.13 prices a custom PCBA. Assumed to be one board behind the sensor window; size is a guess."}
+  sensor_pcba_h: {value: 22.0, unit: mm, source: ASSUMED, verified: false, note: "Same."}
   pcb_t:        {value: 1.6,  unit: mm, source: STANDARD, verified: true, note: "Standard FR4."}
   component_h:  {value: 8.0,  unit: mm, source: ASSUMED, verified: false, note: "Tallest part on a driver board."}
   standoff_h:   {value: 4.0,  unit: mm, source: ASSUMED, verified: false, note: "Bosses on the housing's inner face (SOW: tapped holes on the inner face)."}

@@ -79,7 +79,7 @@ if __name__ == "__main__":
            clip_x=P.fasteners.mid_x)
     off = {"cover_glass": (0, 0, 150), "sensor_window": (0, 0, 150), "m5_housing_screw": (0, 0, 190), "upper_housing": (0, 0, 110),
            "lower_panel": (0, 0, 110), "lcd_module": (0, 0, 70), "lcd_bracket": (0, 0, 45), "m4_lcd": (0, 0, 20),
-           "adb": (0, 0, 60), "led_driver": (0, 0, 60), "light_sensor": (0, 0, 85), "compute": (0, 0, 55), "dcdc": (0, 0, 55),
+           "adb": (0, 0, 60), "led_driver": (0, 0, 60), "sensor_dimmer": (0, 0, 85), "led_strip": (0, 0, 70), "compute": (0, 0, 55), "dcdc": (0, 0, 55),
            "usb_4g": (0, 0, 55), "terminal": (0, 0, 55), "standoff": (0, 0, 10), "seat_": (0, 0, -60), "yellow": (0, 0, -60), "hinge": (0, 0, -60)}
     render(nm, out / "exploded.png", (1150, 420, 1150), (0, -125, 30), offsets=off, size=(2000, 1700), fov=26)
     # deployed (seat folded down): everything except the cab-side bracket rotates about the hinge

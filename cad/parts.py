@@ -53,7 +53,7 @@ class Layout:
     def __init__(self, P):
         self.P = P
         h, f, s = P.housing, P.fasteners, P.sow
-        self.D = s.added_depth
+        self.D = h.depth
         self.AW, self.AH = P.scale.window_w, P.scale.window_h
         self.tau = h.lower_tilt_deg
         self.y_top = h.top_y
@@ -75,7 +75,7 @@ class Layout:
         self.y_lower_brk = h.split_y - b.lower_centre_s
         self.lower_clamp = [(sx * 84.0, self.y_lower_brk + sy * 28.0) for sx in (-1, 1) for sy in (-1, 1)]
         self.x_m4 = P.lcd.outline_w / 2 + 0.3 + 7.0
-        self.m4_screws = [(sx * self.x_m4, self.y_lcd + sy * 55.0) for sx in (-1, 1) for sy in (-1, 1)]
+        self.m4_screws = [(sx * self.x_m4, self.y_lcd + sy * P.boards.lcd_bracket_hole_pitch / 2) for sx in (-1, 1) for sy in (-1, 1)]
         self.y_exit = h.split_y - h.cable_exit_s
         self.yc_seat = self.y_lt + self.D * math.tan(math.radians(self.tau) / 2)   # seat crease, at Z = -D
 
@@ -194,9 +194,13 @@ def cover_glass(L):
 
 def lcd_module(L):
     lcd = L.P.lcd
-    body = prism(at(0, L.y_lcd, Rectangle(lcd.outline_w, lcd.outline_h)), L.z_lcd0, L.z_glass0)
-    y_tail = L.y_lcd - lcd.outline_h / 2 - lcd.tail_h / 2 + 0.01
-    return body + box(1.7, y_tail, L.z_lcd0, lcd.tail_w, lcd.tail_h, 3.0)      # LED / source strip under the panel
+    return prism(at(0, L.y_lcd, Rectangle(lcd.outline_w, lcd.outline_h)), L.z_lcd0, L.z_glass0)
+
+
+def led_strip(L):
+    """Orange strip directly under the LCD on SOW p.9 (the SOW text calls orange the LED driver)."""
+    lcd = L.P.lcd
+    return box(1.7, L.y_lcd - lcd.outline_h / 2 - lcd.tail_h / 2 - 0.2, L.z_lcd0, lcd.tail_w, lcd.tail_h, 3.0)
 
 
 def lcd_bracket(L, side):
@@ -280,8 +284,8 @@ def cable_flat(L):
     x0 = L.lower_half_width(L.y_exit)
     conn = Pos(x0 + 8, L.y_exit, -12) * Rot(0, 90, 0) * Cylinder(h.cable_exit_dia / 2 - 0.6, 30)
     p0 = (x0 + 22, L.y_exit, -12)
-    path = Spline(p0, (x0 + 40, L.y_exit + 4, -16), (x0 + 52, L.y_exit + 22, -30), (x0 + 44, L.y_exit + 30, -52),
-                  tangents=((1, 0, 0), (-0.3, 0.2, -1)))
+    path = Spline(p0, (x0 + 38, L.y_exit + 2, -16), (x0 + 50, L.y_exit + 6, -34), (x0 + 46, L.y_exit + 8, -70),
+                  tangents=((1, 0, 0), (-0.2, 0, -1)))                          # conduit runs back behind the shell
     tail = sweep(Plane(origin=path @ 0, z_dir=path % 0) * Circle(4.5), path=path)
     return conn + tail
 
@@ -303,6 +307,7 @@ def seat_cover(L):
     full = _rolled(L.seat_outline(), z0, z1, s.cover_roll_depth, s.cover_roll_upper)
     up = full & Pos(0, yc + 300, z1 - 50) * Box(600, 600, 200)
     lo = full & Pos(0, yc - 300, z1 - 50) * Box(600, 600, 200)
+    lo += prism(offset(L.seat_outline(), amount=-6.0) & at(0, (yc - 40 + s.bottom_y) / 2, Rectangle(500, yc - 40 - s.bottom_y)), z0 - 35, z0)   # lower end is deeper (SOW side profile)
     lo = Pos(0, yc, z1) * Rot(L.tau, 0, 0) * Pos(0, -yc, -z1) * lo
     body = up + lo
     for x, y in L.clamp_screws:                                              # threaded plugs for the main bracket
@@ -320,12 +325,9 @@ def seat_cushion(L):
 
 
 def yellow_strip(L):
-    """Yellow contrast strip on the rolled top edge of the cover."""
+    """Yellow contrast strip: a front-facing band set back behind the cover's rolled top edge."""
     s = L.P.seat
-    ang = math.degrees(math.atan(s.cover_roll_upper / s.cover_roll_depth))
-    strip = Box(2 * s.yellow_half_len, 2.0, s.cover_roll_depth * 0.9)
-    y_mid = s.top_y - s.cover_roll_upper / 2 + 1.0
-    return Pos(0, y_mid, L.z_seat - s.cover_roll_depth / 2) * Rot(ang, 0, 0) * strip
+    return box(0, s.top_y + 1.0, L.z_seat - s.cover_roll_depth - 26.0, 2 * s.yellow_half_len, 12.0, 24.0)
 
 
 def hinge_bracket(L):
@@ -355,7 +357,7 @@ def cable_studio_flat(L):
     y0 = L.y_lb + 14
     path = Spline((x0 + 6, y0, -14), (x0 - 6, y0 - 2, -16), (x0 - 12, y0 - 14, -20), (x0 - 4, y0 - 26, -26), (x0 + 14, y0 - 30, -34),
                   tangents=((-1, 0, 0), (1, 0, -0.3)))
-    return sweep(Plane(origin=path @ 0, z_dir=path % 0) * Circle(3.5), path=path)
+    return sweep(Plane(origin=path @ 0, z_dir=path % 0) * Circle(1.5), path=path)
 
 
 # --- assembly ---------------------------------------------------------------
@@ -386,7 +388,9 @@ def build_items(P):
     items += [
         Item("adb_video_board", board(L, ax, ay, aw, ah), "datasheet", PCB, "added", mass_g=b.adb_mass, part_no="HDMI-to-eDP driver board"),
         Item("led_driver_board", board(L, lx, ly, lw, lh), "datasheet", ORANGE, "added", mass_g=b.led_driver_mass, part_no="LED backlight driver"),
-        Item("light_sensor_board", box(0, P.housing.sensor_y, zw - 1.6, 12, 10, 1.6), "datasheet", PCB, "added", mass_g=3.0, part_no="ambient light sensor PCB"),
+        Item("led_strip", led_strip(L), "datasheet", ORANGE, "added", mass_g=15.0, part_no="LED strip / driver under LCD (orange on SOW p.9)"),
+        Item("sensor_dimmer_seat_pcba", box(-10, P.housing.sensor_y + 0.5, zw - 1.6, b.sensor_pcba_w, b.sensor_pcba_h, 1.6), "datasheet", PCB, "added", mass_g=12.0,
+             part_no="custom PCBA: light sensor + LED dimmer + seat detection (SOW p.11)"),
         Item("compute_up_twls", T(box(c.centre_x, c.centre_y_flat, zw - c.height, c.board_w, c.board_d, c.height)), "datasheet",
              (0.2, 0.3, 0.6), "added", zone="lower", mass_g=c.mass, part_no="AAEON UP TWLS (N150, 8 GB, 64 GB)"),
         Item("dcdc_converter", T(box(72, -252, zw - 15, 60, 40, 15)), "datasheet", STEEL, "added", zone="lower", mass_g=am.dcdc, part_no="automotive DC/DC 9-36 V in, 12 V out"),
@@ -425,7 +429,7 @@ def build_items(P):
         Item("seat_cushion", seat_cushion(L), "oem", (0.16, 0.16, 0.17), "oem"),
         Item("yellow_strip", yellow_strip(L), "oem", YELLOW, "oem"),
         Item("hinge_arms", hinge_arms(L), "oem", GREY, "oem"),
-        Item("hinge_bracket", hinge_bracket(L), "oem", (0.05, 0.10, 0.40), "oem"),
+        Item("hinge_bracket", hinge_bracket(L), "oem", (0.72, 0.73, 0.75), "oem"),   # dark blue in the SOW CAD; bare metal in the photos
     ]
     # Alternative loom routing seen on the studio unit; rendered for the studio photos only, not exported or weighed.
     variants = {"cable_studio": Item("cable_studio", T(cable_studio_flat(L)), "datasheet", STEEL, "variant", zone="lower", mass_g=0.0)}

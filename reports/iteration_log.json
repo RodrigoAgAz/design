@@ -34,5 +34,17 @@
   "A_studio_frontal": 1.27,
   "B_studio_three_quarter": 3.96,
   "P14_in_cab": 2.34
+ },
+ {
+  "iteration": "iter6-review",
+  "A_studio_frontal": 1.65,
+  "B_studio_three_quarter": 3.24,
+  "P14_in_cab": 2.26
+ },
+ {
+  "iteration": "iter7-final",
+  "A_studio_frontal": 1.54,
+  "B_studio_three_quarter": 3.45,
+  "P14_in_cab": 2.41
  }
 ]

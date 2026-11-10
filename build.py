@@ -110,15 +110,16 @@ def run_checks(P, L, items, records):
     cb = flat_boxes["compute_up_twls"]
     cavity = D - L.fw
     out["compute_fit"] = {
-        "part": "AAEON UP TWLS", "required_depth_mm": P.compute.height, "sow_added_depth_mm": D,
+        "part": "AAEON UP TWLS", "required_depth_mm": P.compute.height, "sow_added_depth_mm": P.sow.added_depth, "modelled_depth_mm": D,
         "cavity_depth_mm": round(cavity, 2), "protrusion_into_seat_cover_mm": round(-D - cb[2], 2),
         "assumed_cover_relief_mm": P.seat.compute_pocket_depth, "placement_evidence": "none in the references",
     }
     out["status"]["compute_fit"] = "OPEN"
     out["notes"].append(
-        f"UP TWLS is {P.compute.height} mm tall; the cavity behind a {L.fw} mm front wall is {cavity:.1f} mm. As placed it "
-        f"needs {-D - cb[2]:.1f} mm of relief in the OEM cover. The SOW layout (p.9) shows no compute board at all, so its "
-        "real location is unknown: recessed into the seat, run without the stock cooler, or outside the seat unit.")
+        f"UP TWLS is {P.compute.height} mm tall. At the modelled {D} mm depth the cavity behind a {L.fw} mm wall is {cavity:.1f} mm, "
+        f"so it needs {-D - cb[2]:.1f} mm of relief in the OEM cover; at the SOW's {P.sow.added_depth} mm it would need "
+        f"{P.compute.height + L.fw - P.sow.added_depth:.1f} mm. The SOW layout (p.9) shows no compute board, and the UP TWLS itself "
+        "is named only in the task brief, not in the reference pack; the SOW says 'Intel N100 (or similar)'.")
 
     # 6. fastener count against the SOW
     n = len(L.upper_screws) + len(L.lower_screws)
@@ -194,7 +195,7 @@ def assembly(items, P, fold=False):
 
 COST_GBP = {  # rough one-off prototype prices, ex VAT; my estimates, not quotes
     "upper_housing": 450, "lower_panel": 280, "cover_glass": 60, "lcd_module": 180, "lcd_bracket": 25, "main_bracket": 90,
-    "lower_bracket": 60, "low1_tab": 15, "adb_video_board": 45, "led_driver_board": 25, "light_sensor_board": 15,
+    "lower_bracket": 60, "low1_tab": 15, "adb_video_board": 45, "led_driver_board": 25, "sensor_dimmer_seat_pcba": 40, "led_strip": 10,
     "compute_up_twls": 230, "dcdc_converter": 40, "usb_4g_dongle": 45, "terminal": 2, "cable_and_connector": 35,
     "sensor_window": 3, "standoff": 1.2, "m5_housing_screw": 0.3, "m5_clamp_screw": 0.2, "m4_lcd_screw": 0.2,
 }
@@ -221,8 +222,9 @@ def write_bom(P, items):
         rows.append([key, g["qty"], g["item"].part_no or MATERIAL[g["item"].material], MATERIAL[g["item"].material],
                      round(g["mass"] / g["qty"], 1), unit, round(unit * g["qty"], 2)])
     rows.append(["passenger_skip_button", 1, "momentary push button - on the SOW block diagram, not found in any photo, not modelled", "Bought-out", "", 8, 8])
-    rows.append(["m5_threaded_plug_seat", P.sow.clamp_fixing_count, "M5 threaded plug/rivet nut set into the seat back (SOW item 10); not modelled as bodies", "Steel", "", 0.5, 0.5 * P.sow.clamp_fixing_count])
-    total += 8 + 0.5 * P.sow.clamp_fixing_count
+    n_plug = groups["m5_clamp_screw"]["qty"]
+    rows.append(["m5_threaded_plug_seat", n_plug, f"M5 threaded plug set into the seat back, one per clamp screw; not modelled as bodies. SOW item 10 says {P.sow.clamp_fixing_count}: the other {n_plug - P.sow.clamp_fixing_count} hold the lower bracket and tabs and are my assumption", "Steel", "", 0.5, 0.5 * n_plug])
+    total += 8 + 0.5 * n_plug
     with open(ROOT / "bom.csv", "w", newline="") as fh:
         w = csv.writer(fh)
         w.writerow(["part", "qty", "manufacturer_part_or_description", "material", "unit_mass_g", "est_unit_cost_gbp", "est_line_cost_gbp"])

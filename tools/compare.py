@@ -73,6 +73,7 @@ def shoot(meshes, cam, background, mask_names=None):
 
 def outline_error(mask, photo_gray, mm_per_px, search=14, dump=None):
     """Distance from each model outline point to the strongest photo edge along the outline normal."""
+    mask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, np.ones((11, 11), np.uint8))   # bridge the split so both housings are one outline
     cs, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
     c = max(cs, key=cv2.contourArea).reshape(-1, 2).astype(float)
     g = cv2.GaussianBlur(photo_gray, (5, 5), 0).astype(float)
