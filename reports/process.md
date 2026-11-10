@@ -1,93 +1,95 @@
 # Process log
 
-## Status: blocked on the reference pack
+## How to run
 
-The archive supplied as `Additional_Materials.zip` does not contain the reference pack. It
-holds 27 unrelated PDFs (a named individual's tax returns, bank statements, property records
-and utility bills). There is no SOW, no photo and no `REFERENCE_INDEX.md`. I listed the file
-names only, opened none of the documents, deleted the extracted copy and committed none of it.
+```
+pip install -r requirements.txt          # plus system packages libosmesa6 libegl1 for offscreen rendering
+python build.py                          # validate params, build 59 bodies, run checks, write STEP/STL, BOM, dimensions.md
+python tools/metrology_studio.py         # two-view triangulation from the studio exposures (needs reference/)
+python tools/compare.py <tag>            # photo-matched renders, overlays, edge diffs, outline error (needs reference/)
+python tools/render.py                   # exploded, section, internal layout, deployed
+python tools/drawings.py                 # five PDFs
+```
 
-Consequence: nothing in this repository has been compared with an image of the RDS prototype.
-There are no photo-matched renders, no `compare/` overlays, no drawings, no BOM, no
-`dimensions.md` and no `fidelity.md`, because each of those would be invention without the
-references. The independent-reviewer pass has not been run for the same reason.
+`reference/` is not committed (supplier document and photographs); `reference_derived/` holds the camera
+solutions so the numbers can be audited.
 
-## What exists (iteration 0)
+## What was hard
 
-Work that does not depend on the photos, built so that the reconstruction can start the moment
-the references arrive:
+**Finding out how little independent data there is.** The six studio "front" photos are one exposure with
+different screens pasted in, and so are the six three-quarter photos. I only noticed because two of them
+looked suspiciously alike and a pixel difference came back as exactly zero. That turned "trace on six
+photos and report the spread" into a two-view triangulation problem plus one in-cab cross-check.
 
-| Piece | File | State |
-|---|---|---|
-| Tagged parameters + validator | `cad/params.yaml`, `cad/params.py` | 80 values; build refuses untagged numbers |
-| Part builders | `cad/parts.py` | 50 bodies, envelope-level placeholders |
-| Build + checks + export | `build.py` | interference, depth envelope, clearances, mass/CoG/hinge moment, STEP AP214 + STL |
-| Renderer with explicit pinhole camera | `tools/render.py` | works headless (OSMesa) |
-| Photo metrology | `tools/rectify.py` | homography, camera recovery, parallax correction |
-| Metrology self-test | `tools/selftest_rectify.py` | synthetic, three camera poses |
+**Trusting the scale.** With composited screens, "screen edge = active area" is the retoucher's decision,
+not a measurement. I spent the most thought here, and for a while believed the window was the whole cover
+glass and therefore larger than the active area. The SOW layout image settled it: its checkerboard is
+exactly 16:9, its screw positions then match the photos, and screw heads measure as M5.
 
-Run: `pip install -r requirements.txt`, then `python build.py` and `python tools/selftest_rectify.py`.
+**The lower panel.** It visibly tilts back, but two screw rows cannot distinguish a single 7.5° plane from
+a flat band followed by a steeper bend, and the SOW's side profile suggests the latter at about 12°. I
+modelled the simpler one and say so.
 
-Of the 80 parameters, 52 are `ASSUMED`. The eight housing dimensions that drive the outline are
-the brief's own +/-10 % cross-check figures. The six `SOW` values are quoted from the brief; I
-have not read them in the SOW. Shapes of both brackets, board sizes, wall thicknesses, corner
-radii, screw positions, the seat body and the hinge location are guesses.
-
-## Findings that hold regardless of the photos
-
-1. **The compute board does not fit the stated depth.** Published AAEON UP TWLS envelope is
-   85 x 56 x 25.13 mm. The housing adds about 24 mm, and with a 3 mm front wall the deepest
-   pocket is 21 mm. So the board is either partly inside the seat-back cavity through a cut-out
-   in the OEM cover, running without its stock cooler, or not in the seat unit at all. The
-   model leaves it unplaced rather than hide the conflict. SOW p.9 should settle it. Caveat: I
-   could not retrieve AAEON's own mechanical drawing (their site refused the request); 25.13 mm
-   is from two trade-press articles quoting AAEON.
-2. **Panel identity is open.** I found no 13.3 in FHD panel rated at exactly 900 nit. The active
-   area (293.76 x 165.24 mm) is standard for the size and safe to use as the scale reference.
-   The outline (307.6 x 183.05 x 5.5 mm) is from a distributor listing for a 1000-nit part and
-   varies by a few millimetres between makers.
-3. **Fastener count does not reconcile yet.** The brief counts nine visible screws; the SOW says
-   six M5 into the brackets. Iteration 0 models nine and flags the mismatch.
-4. **Preliminary mass: about 2.7 kg added, about 7 N.m about the hinge when deployed.** Glass and
-   LCD (roughly 0.9 kg together) are reasonably grounded; brackets and housing are not. A fair
-   range is 2.0 to 3.2 kg and 5 to 9 N.m. That is large against the gravity moment of a bare tip
-   seat, so a seat that no longer self-returns is plausible, but I have no OEM spring data and
-   cannot confirm it.
+**The compute board.** It is on the block diagram, in Orison's records, and absent from every image.
 
 ## Where I was wrong and corrected myself
 
-- **Three bodies extruded into the seat.** Clockwise polygons have a -Z normal in build123d, so
-  both housings and the main bracket were built backwards. The interference and depth checks
-  caught it on the first run (1.3 million mm3 of overlap with the seat shell). Extrusion
-  direction is now explicit.
-- **Corner detection carried a 0.5 % scale bias.** Thresholding a blurred image pulled the screen
-  corners inward by one to two pixels, which made everything read about 2 mm large over 370 mm.
-  Replaced with a half-level edge search along each side's normal. On real photos screen bloom
-  will push the other way; the half-level edge is the least biased option but not immune.
-- **Silhouettes lie in oblique views.** The near-side silhouette of a thick part includes its
-  side wall. Widths are now taken from the far-side half-width and doubled when the camera is
-  well off-axis, which assumes symmetry about the display centreline.
-- **Two self-test faults that were mine, not the method's:** measuring the housing bottom on a
-  column that missed the lower panel, and letting the hinge pin count as housing.
+1. **Wrong archive, first pass.** The first upload was unrelated. I built the pipeline against placeholder
+   numbers and said so; almost none of that geometry survived contact with the real references, though
+   the harness, validator and metrology tool did.
+2. **Extrusion direction.** Clockwise polygons extrude along −Z in build123d. Three bodies were built into
+   the seat; the interference check caught it on the first run.
+3. **Corner detection bias.** Thresholding a blurred image pulled screen corners inward by 1–2 px (0.5 %
+   of scale). Found by the synthetic self-test, fixed with a half-level edge search.
+4. **Screw-registration arithmetic.** I first scaled the SOW layout at 0.781 mm/px from an eyeballed
+   checker width and concluded the window was about 287 mm, i.e. smaller than the panel. The measured
+   width (368 px) gives 0.798 and everything then agrees.
+5. **Split line position.** Eyeballed at −181 mm; measured at −196. The earlier value had me placing the
+   seat's bend 30 mm below the split.
+6. **Parallax direction for side walls.** I corrected the frontal silhouette as if it belonged to the
+   wall's base, 24 mm behind the face. A wall's silhouette is its nearest edge. That made the housing 3 mm
+   too wide per side until a pixel-level comparison of render and photo exposed it (iteration 3).
+7. **A scripted parameter edit hit the wrong key.** Changing the housing's `top_y` overwrote the screw
+   row's `top_y`. The interference check failed immediately (standoffs inside the top wall).
+8. **Photo 14's camera.** I assumed a long lens from the shallow depth of field. It is not recoverable
+   from the image; the fit is flat across a 4:1 range of focal length. I use the best-fit value and say
+   the depth-dependent numbers from that photo are soft.
+9. **Seat cover as a slab.** The rim and the yellow strip face a camera that is below them, so the cover
+   rolls toward the front. First model had a square-edged slab with the strip on top.
+10. **Brief's "hinge at the bottom of the stowed face".** The SOW side profile puts the pivot about
+    125 mm behind the face. That matters: it is why the unit pulls the stowed seat open.
 
-## Metrology error floor (synthetic, not the prototype)
+## Iteration log (housing outline, mean distance to the photo edge, mm)
 
-Known cameras at 0.8 to 1.0 m, up to 20 degrees off-axis, 2400 x 1800 px:
+| Iteration | Change | A frontal | B 3/4 | P14 in-cab |
+|---|---|---|---|---|
+| 0 | Placeholder geometry, no references | – | – | – |
+| 1 | First model from measurements | 2.62 | 3.93 | 3.93 |
+| 2 | Seat cover roll, colours, studio cable variant (no housing change) | 2.62 | 3.95 | 3.93 |
+| 3 | Silhouette correction (widths −2.3 to −2.6 mm per side), P14 camera from PnP | 1.46 | 4.31 | 2.80 |
+| 4 | Parameter-file repair, lower panel −1 mm per side | 1.27 | 3.96 | 2.34 |
+| 5 | Seat cover rebuilt, yellow strip, cable tail | 1.27 | 3.96 | 2.34 |
+| test | Depth 27 mm instead of 24 (not adopted) | 1.70 | 3.42 | 2.34 |
+| test | Depth 30 mm (not adopted) | 1.70 | 2.84 | 2.34 |
 
-| Quantity | Worst error, parallax ignored | Worst error, corrected |
-|---|---|---|
-| Housing widths and top/bottom edges | 2.5 mm | 0.6 mm |
-| Seat-shell width (24 mm behind the glass) | 9.8 mm | 1.8 mm |
-| Split line height | 1.9 mm | 1.9 mm |
-| Focal length / camera position | n/a | 0.6 % |
+I stopped at iteration 5. The frontal view is near the floor of what this metric can resolve (the
+synthetic test gave 0.6 mm with perfect inputs). The three-quarter view would improve only by making the
+housing deeper than the SOW states, or by modelling the seat body properly, and I had evidence for
+neither that outweighed the SOW's own figure.
 
-The split line sits in a groove between two radiused edges and shading moves its apparent
-centre; about 2 mm is the floor for that feature from photos. Real photos add lens distortion,
-bloom, glass refraction (the lit pixels sit about 3 mm under the surface) and soft edges, so
-real spreads will be larger than this table.
+## Metrology method error floor (synthetic, from `tools/selftest_rectify.py`)
 
-## Iteration log
+Known cameras at 0.8–1.0 m, up to 20° off-axis: housing widths and edges within 0.6 mm; seat-shell width
+within 1.8 mm (9.8 mm if parallax is ignored); split line within 1.9 mm; focal length and camera position
+within 0.6 %. That test was written against the placeholder model's parameter names and does not run against
+the final parameter set; `reports/metrology_selftest.json` is the placeholder-model result. Porting it is a
+loose end.
 
-| Iteration | Change | Mean outline error vs photos |
-|---|---|---|
-| 0 | Placeholder geometry from the brief's figures | not measurable - no photos |
+## Not done, or done thinly
+
+- Drawings are dimensioned hidden-line views generated from the solids, labelled not-to-scale. They are
+  adequate to quote from, not to manufacture from, and say so in the title block.
+- Renders are flat-shaded offscreen OpenGL. Lighting, material texture and scuffing are not matched.
+- The fold sweep has no cab geometry behind it.
+- Cables are one swept tail and a connector body, not a routed loom.
+- The passenger skip button is in the BOM as a line item and not in the model.

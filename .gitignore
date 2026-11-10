@@ -1,8 +1,7 @@
 .venv/
 __pycache__/
 *.pyc
-# Iteration 0 is placeholder geometry. Its STEP/STL are reproducible with `python build.py`
-# and are kept out of the repo so they are not mistaken for the reconstruction.
-cad/step/
-cad/stl/
+work/
+# Supplier document and photographs: not committed. compare/ contains the photos it compares against.
+reference/
 reports/metrology_selftest/

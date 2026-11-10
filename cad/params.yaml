@@ -1,124 +1,159 @@
-# RDS Orison seat display - parametric model inputs
+# RDS Orison seat display - parametric model inputs (iteration 1+: measured from the reference pack)
 #
-# STATUS: ITERATION 0 - BUILT WITHOUT THE REFERENCE PACK.
-# The reference/ files (SOW PDF, 19 photos, REFERENCE_INDEX.md) were not in the
-# archive supplied, so nothing below has been checked against an image.
-#
-# Every leaf is {value, unit, source, verified, note}.
+# Every leaf is {value, unit, source, verified, note}; PHOTO leaves also carry photos, mean, spread.
 #   source   : SOW | PHOTO | DATASHEET | STANDARD | ASSUMED
-#   verified : true only if I checked the number against its source myself.
-#              SOW values are quoted from the task brief, not read from the SOW.
-#   PHOTO    : must also carry photos: [ids], mean, spread
-#   ASSUMED  : must carry a note giving the reasoning
+#   verified : true if I checked the number against its source myself
+#   spread   : half-range between independent views, or the stated measurement uncertainty
 # `python build.py` refuses to run if any leaf breaks these rules.
 #
-# Frame (seat stowed, as seen by someone facing the stowed seat):
-#   X to the viewer's right, Y up, Z out of the stowed face toward the viewer.
-# Z = 0 is the OEM seat cover surface the housing mounts on; Y = 0 is the
-# bottom edge of the lower panel; X = 0 is the housing centreline.
+# Independent views actually available (the pack has far fewer than 19):
+#   A   = studio frontal exposure. photo_05/07/10/13/15/18 are ONE exposure with six screen composites.
+#   B   = studio three-quarter exposure. photo_01/04/06/08/09/17 are ONE exposure, likewise.
+#   P14 = in-cab frontal photo_14 (different unit or session, different lens).
+#   L9  = SOW p.9 internal-layout screenshot, scaled 0.798 mm/px from its 16:9 checkerboard.
+#   S10 = SOW p.10 side profile, scaled 0.387 mm/px from the 24 mm housing thickness.
+# "A+B" means triangulated from both studio exposures (ray gaps <= 0.7 mm).
+#
+# Frame (seat stowed, viewer facing it): origin at the centre of the display window,
+# X to the viewer's right, Y up, Z toward the viewer. Z = 0 is the upper housing's front face;
+# the OEM seat cover surface under the upper housing is at Z = -sow.added_depth.
 
 sow:
-  added_depth:        {value: 24.0, unit: mm, source: SOW, verified: false, note: "SOW p.10 side profile callout, 'approximately 24 mm'. Quoted from brief."}
-  housing_screw_count: {value: 6, unit: count, source: SOW, verified: false, note: "Six M5 into threaded inserts on the support brackets. Brief counts 9 visible screws (5 upper + 4 lower); unreconciled until photos seen."}
-  clamp_fixing_count: {value: 6, unit: count, source: SOW, verified: false, note: "Main bracket clamped to seat back with six M5."}
-  lcd_bracket_screw_count: {value: 4, unit: count, source: SOW, verified: false, note: "Four M4 into tapped holes in the housing."}
-  glass_thickness:    {value: 3.0, unit: mm, source: SOW, verified: false, note: "IK08 3 mm cover glass."}
-  display_diagonal_in: {value: 13.3, unit: in, source: SOW, verified: false, note: "1920x1080, 900 nit."}
+  added_depth:        {value: 24.0, unit: mm, source: SOW, verified: true, note: "p.9 text and p.10 callout, 'approximately 24mm'. Housing is 61-63 px thick on p.10. B's visible side wall reads 27 +/- 3 mm, so the as-built part may be slightly deeper or flared at the base; 24 is kept."}
+  housing_screw_count: {value: 6, unit: count, source: SOW, verified: true, note: "p.8 text and render: 2 top, 2 mid, 2 low. As-built has 9 (see fasteners.as_built_count)."}
+  clamp_fixing_count: {value: 6, unit: count, source: SOW, verified: true, note: "p.9: main bracket clamped to the seat back with six M5. Only two are visible on p.9 (blue dots); the other four are behind the LCD."}
+  lcd_bracket_screw_count: {value: 4, unit: count, source: SOW, verified: true, note: "p.9: four M4 into tapped holes, two per purple bracket."}
+  glass_thickness:    {value: 3.0, unit: mm, source: SOW, verified: true, note: "p.6 item 30 and p.10 table: 3.0 mm, IK08."}
+  display_diagonal_in: {value: 13.3, unit: in, source: SOW, verified: true, note: "p.10 table: 13.3 in, 1920x1080, 900 nit."}
+
+scale:
+  window_w: {value: 293.76, unit: mm, source: DATASHEET, verified: true, note: "Visible window taken as the 13.3in FHD active area. Tested three ways: L9 screw layout matches photos to 1-2 mm at this scale; M5 heads read 9.2-9.5 mm in A (ISO 7380: 9.5); L9 LCD frame reads 308.1 x 182.8 mm vs 307.6 x 183.05 datasheet. Residual scale uncertainty +1.5 / -0.5 %."}
+  window_h: {value: 165.24, unit: mm, source: DATASHEET, verified: true, note: "1080 x 0.153 mm. Rectified window aspect: A 1.804 before pitch correction, P14 1.787."}
 
 lcd:
-  # Exact RDS panel is unknown. No 13.3in FHD part rated at exactly 900 nit was
-  # found; the nearest published class is 1000 nit eDP. Values are from a
-  # distributor listing for Microtech MTF133FD16A-V1, not a maker datasheet.
-  active_w:   {value: 293.76, unit: mm, source: DATASHEET, verified: true, note: "MTF133FD16A-V1 listing (hktdc.com); 1920 x 0.153 mm pitch. Standard for 13.3in FHD."}
-  active_h:   {value: 165.24, unit: mm, source: DATASHEET, verified: true, note: "Same listing; 1080 x 0.153 mm."}
-  outline_w:  {value: 307.6,  unit: mm, source: DATASHEET, verified: true, note: "Same listing. Outline varies by maker (roughly 300-308 mm); +/-4 mm until the part is identified."}
-  outline_h:  {value: 183.05, unit: mm, source: DATASHEET, verified: true, note: "Same listing. +/-5 mm across makers."}
-  thickness:  {value: 5.5,    unit: mm, source: DATASHEET, verified: true, note: "Same listing. High-bright 13.3in modules run 4.5-7 mm."}
-  mass:       {value: 420.0,  unit: g,  source: ASSUMED,   verified: false, note: "Not in listing. Typical 13.3in open-frame high-bright module 350-500 g."}
-  active_offset_down: {value: 0.0, unit: mm, source: ASSUMED, verified: false, note: "Active area assumed centred in the outline; real modules are usually offset toward the top by 2-4 mm."}
+  outline_w:  {value: 307.6,  unit: mm, source: DATASHEET, verified: true, note: "Microtech MTF133FD16A-V1 class (distributor listing). L9 frame measures 308.1."}
+  outline_h:  {value: 183.05, unit: mm, source: DATASHEET, verified: true, note: "Same. L9 frame measures 182.8."}
+  thickness:  {value: 5.5,    unit: mm, source: DATASHEET, verified: true, note: "Same listing. Not checkable from the references."}
+  mass:       {value: 420.0,  unit: g,  source: ASSUMED,   verified: false, note: "Not listed. Typical 13.3in open-frame high-bright module 350-500 g."}
+  outline_offset_y: {value: -0.8, unit: mm, source: SOW, verified: true, note: "L9: frame bottom bezel 12 px, top 10 px, so the outline centre sits 0.8 mm below the active centre."}
+  tail_w:     {value: 272.5, unit: mm, source: SOW, verified: true, note: "L9 orange strip under the LCD, 342 px. Taken as the LCD's own LED/source strip."}
+  tail_h:     {value: 11.0,  unit: mm, source: SOW, verified: true, note: "L9: 14 px."}
 
 compute:
   board_w:  {value: 85.0,  unit: mm, source: DATASHEET, verified: true, note: "AAEON UP TWLS, Mouser + AAEON spec pages."}
   board_d:  {value: 56.0,  unit: mm, source: DATASHEET, verified: true, note: "Same."}
-  height:   {value: 25.13, unit: mm, source: DATASHEET, verified: true, note: "Overall height incl. I/O and cooler (CNX Software, LinuxGizmos quoting AAEON). AAEON mechanical drawing not retrieved (aaeon.com returned 403)."}
+  height:   {value: 25.13, unit: mm, source: DATASHEET, verified: true, note: "Overall height incl. I/O and cooler (trade press quoting AAEON). AAEON drawing not retrieved."}
   mass:     {value: 150.0, unit: g,  source: DATASHEET, verified: true, note: "Net weight 0.15 kg."}
+  centre_x: {value: -20.0, unit: mm, source: ASSUMED, verified: false, note: "Not shown anywhere in the references. Placed in the lower panel because L9 shows no room for it behind or below the LCD and photo_03 shows the lower panel fitted as a separate electronics cover with the cable exit."}
+  centre_y_flat: {value: -250.0, unit: mm, source: ASSUMED, verified: false, note: "Lower-panel flat coordinate; between the split and the yellow bracket."}
 
 fasteners:
-  m5_head_dia:    {value: 9.5,  unit: mm, source: STANDARD, verified: true, note: "ISO 7380-1 M5 dk max."}
-  m5_head_height: {value: 2.75, unit: mm, source: STANDARD, verified: true, note: "ISO 7380-1 M5 k max."}
+  as_built_count: {value: 9, unit: count, source: PHOTO, verified: true, photos: [A, B, P14, photo_03, photo_11], mean: 9, spread: 0, note: "3 top, 2 mid, 4 on the lower panel. Six coincide with the SOW positions; top-centre and the lower panel's upper pair were added when the housing became two parts."}
+  m5_head_dia:    {value: 9.5,  unit: mm, source: STANDARD, verified: true, note: "ISO 7380-1 M5 dk max. Measured 9.2-9.5 in A, 9.3-10.0 in P14."}
+  m5_head_height: {value: 2.75, unit: mm, source: STANDARD, verified: true, note: "ISO 7380-1 M5 k max. Heads stand proud: triangulated head centroids are 1.5 mm in front of the window plane."}
   m5_clearance:   {value: 5.5,  unit: mm, source: STANDARD, verified: true, note: "ISO 273 medium."}
-  m5_length:      {value: 16.0, unit: mm, source: ASSUMED,  verified: false, note: "Chosen to reach an insert on the bracket through the housing floor; depends on counterbore depth."}
+  m5_length:      {value: 20.0, unit: mm, source: ASSUMED,  verified: false, note: "Reaches a standoff on the bracket through the front wall and boss."}
   m4_head_dia:    {value: 7.6,  unit: mm, source: STANDARD, verified: true, note: "ISO 7380-1 M4 dk max."}
   m4_head_height: {value: 2.2,  unit: mm, source: STANDARD, verified: true, note: "ISO 7380-1 M4 k max."}
   m4_clearance:   {value: 4.5,  unit: mm, source: STANDARD, verified: true, note: "ISO 273 medium."}
   m4_tap_drill:   {value: 3.3,  unit: mm, source: STANDARD, verified: true, note: "ISO 2306 M4x0.7."}
-  m4_length:      {value: 8.0,  unit: mm, source: ASSUMED,  verified: false, note: "Bracket 2 mm + 6 mm thread engagement in ABS (1.5 x d)."}
-  insert_od:      {value: 8.0,  unit: mm, source: ASSUMED,  verified: false, note: "SOW says threaded inserts on aluminium brackets; type unknown. Modelled as an M5 clinch nut."}
+  m4_length:      {value: 8.0,  unit: mm, source: ASSUMED,  verified: false, note: "Flange 2 mm + 6 mm engagement in ABS."}
+  insert_od:      {value: 8.0,  unit: mm, source: ASSUMED,  verified: false, note: "SOW: 'threaded inserts on internal aluminium support brackets'. Type unknown; modelled as M5 threaded standoffs."}
+  top_x:    {value: 136.1, unit: mm, source: PHOTO, verified: true, photos: [A+B, P14], mean: 136.1, spread: 0.4, note: "Half-spacing of top L/R screws. L9: 134.5."}
+  top_y:    {value: 100.5, unit: mm, source: PHOTO, verified: true, photos: [A+B, P14], mean: 100.5, spread: 0.3, note: "All three top screws. L9: 99.4."}
+  mid_x:    {value: 110.5, unit: mm, source: PHOTO, verified: true, photos: [A+B, P14], mean: 110.5, spread: 0.5, note: "L9: 109.3."}
+  mid_y:    {value: -174.0, unit: mm, source: PHOTO, verified: true, photos: [A+B, P14], mean: -173.9, spread: 0.5, note: "L9: -172."}
+  low_x:    {value: 113.3, unit: mm, source: PHOTO, verified: true, photos: [A+B, P14], mean: 113.3, spread: 1.5, note: "Both lower-panel pairs. L9 (bottom pair only): 109.3."}
+  low1_s:   {value: 39.5, unit: mm, source: PHOTO, verified: true, photos: [A+B, P14], mean: 39.2, spread: 1.0, note: "Distance below the split line, along the lower panel face. Not in the SOW design."}
+  low2_s:   {value: 110.6, unit: mm, source: PHOTO, verified: true, photos: [A+B, P14], mean: 109.5, spread: 2.0, note: "Same, bottom pair. L9 projects to 104.5 below the split."}
 
 housing:
-  # All eight values below are the brief's section 3.5 cross-check figures from
-  # another model's single-photo pass (+/-10%). They are placeholders to be
-  # replaced by multi-photo PHOTO entries with mean and spread.
-  upper_width:        {value: 345.0, unit: mm, source: ASSUMED, verified: false, note: "Brief 3.5 cross-check, +/-10%."}
-  lower_width:        {value: 275.0, unit: mm, source: ASSUMED, verified: false, note: "Brief 3.5 cross-check, +/-10%."}
-  top_to_split:       {value: 300.0, unit: mm, source: ASSUMED, verified: false, note: "Brief 3.5 cross-check, +/-10%."}
-  lower_height:       {value: 170.0, unit: mm, source: ASSUMED, verified: false, note: "Brief 3.5 cross-check, +/-10%."}
-  display_top_below_top: {value: 30.0, unit: mm, source: ASSUMED, verified: false, note: "Brief 3.5 cross-check, +/-10%."}
-  sensor_below_display: {value: 35.0, unit: mm, source: ASSUMED, verified: false, note: "Brief 3.5 cross-check, +/-10%."}
-  waist_start_below_top: {value: 215.0, unit: mm, source: ASSUMED, verified: false, note: "Brief says taper begins 'below the display'; set 20 mm under the active area. Guess."}
-  upper_corner_r:     {value: 30.0, unit: mm, source: ASSUMED, verified: false, note: "'Rounded upper corners'; radius is a guess."}
-  lower_corner_r:     {value: 20.0, unit: mm, source: ASSUMED, verified: false, note: "'Rounded bottom corners'; radius is a guess."}
-  lower_bottom_width: {value: 265.0, unit: mm, source: ASSUMED, verified: false, note: "'Slight taper'; 5 mm per side is a guess."}
-  split_gap:          {value: 0.5,  unit: mm, source: ASSUMED, verified: false, note: "Visible split line between two machined parts."}
-  front_wall:         {value: 3.0,  unit: mm, source: ASSUMED, verified: false, note: "Machined ABS; 3 mm keeps the floor stiff over a 345 mm span and leaves 6 mm under the glass ledge."}
-  side_wall:          {value: 4.0,  unit: mm, source: ASSUMED, verified: false, note: "4 mm for knock resistance on an exposed edge; no fastener enters the wall edge-on."}
-  edge_fillet:        {value: 3.0,  unit: mm, source: ASSUMED, verified: false, note: "Front perimeter radius; to be read from the 3/4 studio shots."}
-  glass_border_side:  {value: 12.0, unit: mm, source: ASSUMED, verified: false, note: "Glass overhang beyond the active area, left/right. Sized as LCD bezel (6.9) + 5 mm bonding ledge; unmeasured."}
-  glass_border_tb:    {value: 14.0, unit: mm, source: ASSUMED, verified: false, note: "Same, top/bottom: LCD bezel (8.9) + 5 mm ledge; unmeasured."}
-  lcd_glass_gap:      {value: 0.5,  unit: mm, source: ASSUMED, verified: false, note: "Gasket/air gap between glass and LCD front; would be 0 if optically bonded."}
-  glass_recess_extra: {value: 0.3,  unit: mm, source: ASSUMED, verified: false, note: "Adhesive bond line under the glass so it sits flush."}
-  sensor_dia:         {value: 5.0,  unit: mm, source: ASSUMED, verified: false, note: "'Small round window'; unmeasured."}
-  screw_edge_inset:   {value: 9.0,  unit: mm, source: ASSUMED, verified: false, note: "Screw centre to housing edge; must clear the glass recess."}
-  cable_exit_dia:     {value: 12.0, unit: mm, source: ASSUMED, verified: false, note: "Braided sleeve over power + signal; unmeasured."}
+  upper_half_width: {value: 173.2, unit: mm, source: PHOTO, verified: true, photos: [A, B, P14], mean: 173.2, spread: 2.0, note: "Half-width; full width 346.4. A silhouette is +/-172.2 apparent and belongs to the wall's front edge (about 6 mm behind the face), giving 173.2. B's visible side wall then implies either 27 mm depth or about 2 mm of draft; neither is modelled. P14 171-173 apparent."}
+  top_y:             {value: 116.4, unit: mm, source: PHOTO, verified: true, photos: [A, P14], mean: 116.4, spread: 1.4, note: "Housing top edge. A gives 117.7, P14 gives 115.0 after depth correction. The active area starts 33.8 mm below the top edge."}
+  split_y:           {value: -196.0, unit: mm, source: PHOTO, verified: true, photos: [A, B, P14], mean: -196.1, spread: 0.3, note: "Split line centre. A -196.0, B -196.0, P14 -196.2. Top-to-split 313.5."}
+  waist_y:           {value: -62.0, unit: mm, source: PHOTO, verified: true, photos: [A, P14], mean: -62.0, spread: 5.0, note: "Where the inward taper starts; the transition is blended so the exact start is soft."}
+  split_half_width: {value: 140.4, unit: mm, source: PHOTO, verified: true, photos: [A, P14], mean: 140.4, spread: 2.0, note: "Upper housing half-width at the split. A 139.6 apparent; taper 0.243 per side in A, 0.26 in P14."}
+  upper_corner_r:    {value: 25.0, unit: mm, source: PHOTO, verified: true, photos: [A], mean: 25.0, spread: 5.0, note: "Silhouette inset 4 mm at 11 mm below the top edge."}
+  waist_blend_r:     {value: 60.0, unit: mm, source: ASSUMED, verified: false, note: "Taper start looks blended, not creased; radius is a visual estimate."}
+  lower_top_half_width: {value: 138.5, unit: mm, source: PHOTO, verified: true, photos: [A], mean: 138.5, spread: 2.0, note: "A 138.5 apparent just below the split; render-vs-photo pixel check then trimmed 0.8 mm. Full width 277."}
+  lower_bottom_half_width: {value: 131.5, unit: mm, source: PHOTO, verified: true, photos: [A, P14], mean: 131.5, spread: 3.0, note: "A 130.5 apparent near the bottom, corrected for the panel's depth there."}
+  lower_height: {value: 169.0, unit: mm, source: PHOTO, verified: true, photos: [A, P14], mean: 169.0, spread: 4.0, note: "Developed height of the lower panel along its face. A puts the bottom edge at about 171; P14 reads 4-5 mm shorter but its camera distance is not recoverable (PnP is flat from f = 1300 to 4900 px)."}
+  lower_corner_r:    {value: 18.0, unit: mm, source: PHOTO, verified: true, photos: [A], mean: 18.0, spread: 5.0, note: "Visual estimate from the rectified view."}
+  lower_tilt_deg:    {value: 7.5, unit: deg, source: PHOTO, verified: true, photos: [A+B], mean: 7.9, spread: 1.5, note: "Lower panel face tilts back from the split. Triangulated screw depths: z = -3.1 at 39 mm and -13.7 at 110 mm below the split. A plane hinged at the split fits at 7.2 deg; the two screw rows alone give 8.6 deg. S10 shows about 12 deg between the seat's two segments with the bend centred ~35 mm lower, so the as-built panel may have a short flat band before a steeper bend. Modelled as one plane."}
+  split_gap:         {value: 1.0,  unit: mm, source: PHOTO, verified: true, photos: [A, B], mean: 1.0, spread: 0.5, note: "Dark groove width between the two radiused edges."}
+  front_wall:        {value: 2.5,  unit: mm, source: ASSUMED, verified: false, note: "Not visible. Machined ABS; must leave room for 3 mm glass + 5.5 mm LCD + bracket within 24 mm."}
+  side_wall:         {value: 4.0,  unit: mm, source: ASSUMED, verified: false, note: "Not visible."}
+  edge_fillet:       {value: 8.0,  unit: mm, source: PHOTO, verified: true, photos: [B], mean: 8.0, spread: 3.0, note: "Front perimeter radius. In B the flat face ends at x = 167.5 and the base solves to 175.2."}
+  bezel_w:           {value: 4.0,  unit: mm, source: PHOTO, verified: true, photos: [A, B], mean: 4.0, spread: 1.0, note: "Shaded band around the window: lit on the left, shadowed on the right in both exposures."}
+  bezel_depth:       {value: 1.0,  unit: mm, source: PHOTO, verified: true, photos: [A, B], mean: 1.1, spread: 1.5, note: "From the band's apparent width difference left vs right in B. Poorly conditioned."}
+  sensor_y:          {value: -118.3, unit: mm, source: PHOTO, verified: true, photos: [A+B, P14], mean: -118.5, spread: 0.8, note: "On the centreline, 35.7 mm below the active area. A+B -117.7, P14 -119.3."}
+  sensor_dia:        {value: 5.0,  unit: mm, source: PHOTO, verified: true, photos: [A, B, P14], mean: 4.8, spread: 0.9, note: "4.7 (A), 5.7 (B), 4.0 (P14)."}
+  cable_exit_dia:    {value: 15.0, unit: mm, source: PHOTO, verified: true, photos: [P14, photo_03], mean: 15.0, spread: 3.0, note: "Circular connector with a metal ring on the lower panel's right-hand wall; size scaled against the adjacent screw head."}
+  cable_exit_s:      {value: 126.0, unit: mm, source: PHOTO, verified: true, photos: [P14], mean: 126.0, spread: 6.0, note: "Distance below the split. In A the cable instead appears at the lower-left corner: the two units differ, or the cable was re-routed."}
+
+seat:
+  # OEM cover outline from L9 (orthographic CAD), which the photos confirm once perspective is applied:
+  # L9 half-width 199.5 at ~50 mm behind the housing front predicts A's silhouette at 189.4; measured 189.5.
+  half_width_upper:  {value: 199.5, unit: mm, source: SOW, verified: true, note: "L9: 500 px. Overall 399 mm."}
+  half_width_lower:  {value: 150.6, unit: mm, source: SOW, verified: true, note: "L9: 377-379 px. Overall 301 mm."}
+  top_y:             {value: 145.6, unit: mm, source: SOW, verified: true, note: "L9 outline top."}
+  bottom_y:          {value: -376.3, unit: mm, source: SOW, verified: true, note: "L9 outline bottom; A shows the shell bottom at -378 apparent. Overall cover length 522 (L9) vs 521 (S10)."}
+  shoulder_y_start:  {value: -82.0, unit: mm, source: SOW, verified: true, note: "L9: outline starts narrowing."}
+  shoulder_y_end:    {value: -241.0, unit: mm, source: SOW, verified: true, note: "L9: reaches the lower width."}
+  cover_roll_upper:  {value: 18.0, unit: mm, source: PHOTO, verified: true, photos: [A, B], mean: 18.0, spread: 6.0, note: "How far the cover's edge rolls in between its widest section and the mounting face. Grey rim visible around the housing is 16-18 mm apparent in A."}
+  cover_roll_depth:  {value: 24.0, unit: mm, source: PHOTO, verified: true, photos: [A, B], mean: 24.0, spread: 8.0, note: "Depth over which the roll happens. The yellow strip and the rim above the housing face the camera in A and B although the camera is below them, so the roll is front-facing, not a slab side."}
+  cover_depth:       {value: 50.0, unit: mm, source: ASSUMED, verified: false, note: "Depth of the grey cover behind the mounting face; S10 gives 71-79 mm for cover plus cushion."}
+  total_thickness:   {value: 75.0, unit: mm, source: SOW, verified: true, note: "S10 / p.9 side profile: 168-188 px at 0.4215 mm/px."}
+  bend_deg_sow:      {value: 12.0, unit: deg, source: SOW, verified: true, note: "S10: 9.9 + 1.9 deg between the two stowed-face segments (existing-seat profile gives 12.3). The model uses housing.lower_tilt_deg instead so the lower panel seats flat; this number is recorded, not used."}
+  hinge_y:           {value: -356.0, unit: mm, source: SOW, verified: true, note: "S10: pivot hex centre, 476 mm below the housing top along the face. +/- 10 mm."}
+  hinge_z:           {value: -125.0, unit: mm, source: SOW, verified: true, note: "S10: pivot centre 323 px behind the extended front-face line. +/- 10 mm."}
+  deploy_angle:      {value: 90.0, unit: deg, source: ASSUMED, verified: false, note: "Stowed to seat-down rotation; nominal."}
+  yellow_half_len:   {value: 120.0, unit: mm, source: PHOTO, verified: true, photos: [A], mean: 120.0, spread: 5.0, note: "Yellow strip half-length along the top edge."}
+  compute_pocket_depth: {value: 6.0, unit: mm, source: ASSUMED, verified: false, note: "Relief cut into the OEM cover so the 25.13 mm compute module fits behind a 24 mm housing. Not evidenced; it is what the numbers require if the module is where I placed it."}
 
 brackets:
-  thickness:          {value: 3.0, unit: mm, source: ASSUMED, verified: false, note: "Typical folded/machined aluminium; unmeasured."}
-  lcd_bracket_w:      {value: 18.0, unit: mm, source: ASSUMED, verified: false, note: "Flat strap: 4.3 mm overlap onto the LCD rear edge plus room for an M4 outside the glass recess."}
-  lcd_bracket_t:      {value: 2.0, unit: mm, source: ASSUMED, verified: false, note: "Typical sheet bracket."}
-  lower_slot_len:     {value: 60.0, unit: mm, source: ASSUMED, verified: false, note: "Central obround slot seen in SOW p.9 per brief; size unmeasured."}
-  lower_slot_w:       {value: 12.0, unit: mm, source: ASSUMED, verified: false, note: "Same."}
-  lower_fold_h:       {value: 12.0, unit: mm, source: ASSUMED, verified: false, note: "Folded ends; height unmeasured."}
+  thickness:          {value: 3.0, unit: mm, source: ASSUMED, verified: false, note: "Not measurable. Drives ~40 % of the bracket mass."}
+  main_half_w:        {value: 128.5, unit: mm, source: SOW, verified: true, note: "L9 green plate, 322 px."}
+  main_bottom_y:      {value: -189.5, unit: mm, source: SOW, verified: true, note: "L9."}
+  main_top_y:         {value: 107.3, unit: mm, source: SOW, verified: true, note: "L9 top tabs."}
+  main_tab_half_w:    {value: 150.0, unit: mm, source: SOW, verified: true, note: "L9 top tabs outer edge (376 px overall)."}
+  main_tab_h:         {value: 16.7, unit: mm, source: SOW, verified: true, note: "L9: 21 px."}
+  clamp_x:            {value: 110.0, unit: mm, source: SOW, verified: true, note: "L9 blue dots at +/-110, y = -151.6. Read as clamp fixings; could be something else."}
+  clamp_y_low:        {value: -151.6, unit: mm, source: SOW, verified: true, note: "L9. The other two rows are hidden behind the LCD and are placed by assumption."}
+  lcd_bracket_w:      {value: 11.2, unit: mm, source: SOW, verified: true, note: "L9 purple strip, 14 px."}
+  lcd_bracket_len:    {value: 150.0, unit: mm, source: SOW, verified: true, note: "L9: 188 px."}
+  lcd_bracket_t:      {value: 2.0, unit: mm, source: ASSUMED, verified: false, note: "Typical sheet."}
+  lower_plate_half_w: {value: 96.5, unit: mm, source: SOW, verified: true, note: "L9 yellow plate, 242 px."}
+  lower_plate_h:      {value: 69.0, unit: mm, source: SOW, verified: true, note: "L9: 86 px."}
+  lower_tab_half_w:   {value: 122.0, unit: mm, source: SOW, verified: true, note: "L9 end tabs reach 118; widened 4 mm to carry the as-built screw position."}
+  lower_tab_h:        {value: 51.0, unit: mm, source: SOW, verified: true, note: "L9: 64 px."}
+  lower_slot_len:     {value: 80.0, unit: mm, source: SOW, verified: true, note: "L9 central obround, about 100 px."}
+  lower_slot_w:       {value: 31.0, unit: mm, source: SOW, verified: true, note: "L9: about 39 px."}
+  lower_centre_s:     {value: 119.0, unit: mm, source: SOW, verified: true, note: "L9 plate centre is 119.6 below the split in projection."}
 
 boards:
-  led_driver_w: {value: 90.0, unit: mm, source: ASSUMED, verified: false, note: "Representative constant-current LED driver; to be scaled from SOW p.9."}
-  led_driver_h: {value: 35.0, unit: mm, source: ASSUMED, verified: false, note: "Same."}
-  adb_w:        {value: 100.0, unit: mm, source: ASSUMED, verified: false, note: "Representative HDMI-to-eDP driver board; to be scaled from SOW p.9."}
-  adb_h:        {value: 55.0, unit: mm, source: ASSUMED, verified: false, note: "Same."}
+  led_driver_w: {value: 125.0, unit: mm, source: SOW, verified: true, note: "L9 orange rectangle, 157 px."}
+  led_driver_h: {value: 19.0, unit: mm, source: SOW, verified: true, note: "L9: 24 px."}
+  led_driver_cx: {value: 74.3, unit: mm, source: SOW, verified: true, note: "L9."}
+  led_driver_cy: {value: -123.4, unit: mm, source: SOW, verified: true, note: "L9."}
+  adb_w:        {value: 113.0, unit: mm, source: SOW, verified: true, note: "L9 dark-green PCB, about 142 px; edges read by eye, +/- 3 mm."}
+  adb_h:        {value: 55.0, unit: mm, source: SOW, verified: true, note: "L9: about 69 px."}
+  adb_cx:       {value: 18.8, unit: mm, source: SOW, verified: true, note: "L9."}
+  adb_cy:       {value: -163.5, unit: mm, source: SOW, verified: true, note: "L9. Connectors face down toward the lower panel."}
   pcb_t:        {value: 1.6,  unit: mm, source: STANDARD, verified: true, note: "Standard FR4."}
-  component_h:  {value: 9.0,  unit: mm, source: ASSUMED, verified: false, note: "Tallest part on a driver board (HDMI socket ~6.5, electrolytics ~8)."}
-  standoff_h:   {value: 3.0,  unit: mm, source: ASSUMED, verified: false, note: "Bosses machined into the housing floor."}
-  led_driver_mass: {value: 30.0, unit: g, source: ASSUMED, verified: false, note: "Typical."}
+  component_h:  {value: 8.0,  unit: mm, source: ASSUMED, verified: false, note: "Tallest part on a driver board."}
+  standoff_h:   {value: 4.0,  unit: mm, source: ASSUMED, verified: false, note: "Bosses on the housing's inner face (SOW: tapped holes on the inner face)."}
+  led_driver_mass: {value: 25.0, unit: g, source: ASSUMED, verified: false, note: "Typical."}
   adb_mass:     {value: 60.0, unit: g, source: ASSUMED, verified: false, note: "Typical."}
 
 ancillary_mass:
   dongle:     {value: 30.0,  unit: g, source: ASSUMED, verified: false, note: "USB 4G stick."}
-  dcdc:       {value: 150.0, unit: g, source: ASSUMED, verified: false, note: "Potted 12/24 V automotive converter, ~50 W."}
-  cables:     {value: 120.0, unit: g, source: ASSUMED, verified: false, note: "Internal looms plus sleeved exit tail."}
+  dcdc:       {value: 150.0, unit: g, source: ASSUMED, verified: false, note: "Potted 12/24 V automotive converter."}
+  cables:     {value: 150.0, unit: g, source: ASSUMED, verified: false, note: "Internal looms, connector and sleeved tail."}
   sensor_and_terminals: {value: 25.0, unit: g, source: ASSUMED, verified: false, note: "Light sensor PCB and two terminal blocks."}
-
-seat:
-  shell_width:   {value: 370.0, unit: mm, source: ASSUMED, verified: false, note: "Brief 3.5 cross-check, +/-10%."}
-  shell_margin_top: {value: 15.0, unit: mm, source: ASSUMED, verified: false, note: "Grey border above the housing; unmeasured."}
-  shell_margin_bottom: {value: 25.0, unit: mm, source: ASSUMED, verified: false, note: "Grey border below the housing; unmeasured."}
-  shell_thickness: {value: 45.0, unit: mm, source: ASSUMED, verified: false, note: "Seat structure behind the cover; no source at all."}
-  cushion_thickness: {value: 60.0, unit: mm, source: ASSUMED, verified: false, note: "No source at all."}
-  hinge_up:      {value: -30.0, unit: mm, source: ASSUMED, verified: false, note: "Hinge axis height (Y) relative to the housing bottom edge; to be scaled from SOW p.10."}
-  hinge_out:     {value: -25.0, unit: mm, source: ASSUMED, verified: false, note: "Hinge axis depth (Z) relative to the cover surface, negative = inside the seat; to be scaled from SOW p.10."}
-  deploy_angle:  {value: 90.0, unit: deg, source: ASSUMED, verified: false, note: "Stowed to seat-down rotation; nominal."}
 
 density:
   abs:       {value: 1.05, unit: g/cm3, source: STANDARD, verified: true, note: "Given in brief."}
   al6082:    {value: 2.70, unit: g/cm3, source: STANDARD, verified: true, note: "Given in brief."}
   glass:     {value: 2.50, unit: g/cm3, source: STANDARD, verified: true, note: "Given in brief."}
   steel:     {value: 7.85, unit: g/cm3, source: STANDARD, verified: true, note: "Fasteners."}
-  fr4:       {value: 1.85, unit: g/cm3, source: STANDARD, verified: true, note: "Bare PCB; populated boards use assumed masses instead."}

@@ -3,70 +3,81 @@
     "interference": "PASS",
     "depth_envelope": "PASS",
     "compute_fit": "OPEN",
-    "fastener_count": "OPEN",
+    "fastener_count": "PASS",
     "fold_sweep": "OPEN"
   },
   "notes": [
-    "UP TWLS envelope is 25.13 mm tall; the housing adds 24.0 mm and the deepest pocket is 21.0 mm. It cannot sit inside the added housing as specified. Either it sits partly inside the seat-back cavity through a cut-out in the OEM cover, runs without its stock cooler, or is not in the seat unit at all. The SOW p.9 internal layout should settle which."
+    "UP TWLS is 25.13 mm tall; the cavity behind a 2.5 mm front wall is 21.5 mm. As placed it needs 3.6 mm of relief in the OEM cover. The SOW layout (p.9) shows no compute board at all, so its real location is unknown: recessed into the seat, run without the stock cooler, or outside the seat unit."
   ],
   "params": {
-    "ASSUMED": 52,
+    "ASSUMED": 22,
     "DATASHEET": 9,
-    "PHOTO": 0,
-    "SOW": 6,
-    "STANDARD": 13,
-    "total": 80,
-    "verified": 22
+    "PHOTO": 30,
+    "SOW": 43,
+    "STANDARD": 12,
+    "total": 116,
+    "verified": 94
   },
   "interference": {
     "hits": [],
-    "thread_engagements_excluded": 21
+    "thread_engagements_excluded": 27
   },
   "depth_envelope": {
     "limit_mm": 24.0,
-    "outside": []
+    "outside": [],
+    "exempt_by_design": "housing screw heads stand 2.75 mm proud; clamp screws enter the seat; cable leaves the housing; compute checked separately"
   },
   "clearance": {
     "tightest": [
       {
-        "gap_mm": 0.2,
+        "gap_mm": 0.1,
         "a": "upper_housing",
-        "b": "cover_glass"
+        "b": "sensor_window"
       },
       {
-        "gap_mm": 0.5,
-        "a": "upper_housing",
-        "b": "lcd_module"
+        "gap_mm": 0.3,
+        "a": "lcd_module",
+        "b": "lcd_bracket_L"
       },
       {
-        "gap_mm": 0.5,
-        "a": "upper_housing",
-        "b": "lower_panel"
+        "gap_mm": 0.3,
+        "a": "lcd_module",
+        "b": "lcd_bracket_R"
       },
       {
-        "gap_mm": 0.8,
+        "gap_mm": 0.58,
         "a": "cover_glass",
-        "b": "lcd_module"
+        "b": "lcd_bracket_L"
+      },
+      {
+        "gap_mm": 0.58,
+        "a": "cover_glass",
+        "b": "lcd_bracket_R"
+      },
+      {
+        "gap_mm": 0.6,
+        "a": "lower_panel",
+        "b": "cable_and_connector"
       },
       {
         "gap_mm": 1.0,
         "a": "upper_housing",
+        "b": "lower_panel"
+      },
+      {
+        "gap_mm": 2.0,
+        "a": "upper_housing",
         "b": "main_bracket"
       },
       {
-        "gap_mm": 3.0,
+        "gap_mm": 2.5,
         "a": "lower_bracket",
-        "b": "dcdc_converter"
+        "b": "compute_up_twls"
       },
       {
-        "gap_mm": 4.4,
-        "a": "main_bracket",
-        "b": "adb_video_board"
-      },
-      {
-        "gap_mm": 4.4,
-        "a": "main_bracket",
-        "b": "led_driver_board"
+        "gap_mm": 2.8,
+        "a": "upper_housing",
+        "b": "lcd_module"
       }
     ]
   },
@@ -74,96 +85,77 @@
     "part": "AAEON UP TWLS",
     "required_depth_mm": 25.13,
     "sow_added_depth_mm": 24.0,
-    "deepest_cavity_mm": 21.0,
-    "shortfall_vs_cavity_mm": 4.13,
-    "space_behind_lcd_mm": 11.7,
-    "placed_in_model": false
+    "cavity_depth_mm": 21.5,
+    "protrusion_into_seat_cover_mm": 3.63,
+    "assumed_cover_relief_mm": 6.0,
+    "placement_evidence": "none in the references"
   },
   "fastener_count": {
     "sow_housing_m5": 6,
-    "modelled_visible_m5": 9,
+    "as_built_visible_m5": 9,
+    "modelled_housing_m5": 9,
     "sow_clamp_m5": 6,
-    "modelled_clamp_m5": 6,
-    "extra_lower_bracket_fixings_assumed": 2
+    "modelled_main_bracket_clamp_m5": 6,
+    "assumed_lower_bracket_fixings": 6,
+    "reconciliation": "six of the nine photo screws sit on the SOW p.9 positions within 1-4 mm; top-centre and the lower panel's upper pair are as-built additions"
   },
   "mass": {
-    "added_total_g": 2723.0,
+    "added_total_g": 2749.0,
     "by_material_g": {
-      "glass": 460.5,
-      "datasheet": 835.0,
-      "al6082": 641.5,
-      "abs": 535.9,
-      "steel": 100.2
+      "abs": 431.7,
+      "glass": 422.3,
+      "datasheet": 1010.1,
+      "al6082": 776.8,
+      "steel": 108.6
     },
-    "compute_g_unplaced": 150.0,
     "cog_mm": [
-      4.8,
-      243.5,
-      13.5
+      13.1,
+      -107.5,
+      -16.0
     ],
-    "cog_radius_from_hinge_mm": 276.2,
-    "hinge_moment_Nm": {
-      "stowed": 1.03,
-      "deployed": 7.3,
-      "max": 7.37
+    "cog_from_hinge_mm": {
+      "up": 248.5,
+      "forward": 109.0
     },
-    "top_parts": [
-      {
-        "part": "cover_glass",
-        "material": "glass",
-        "mass_g": 460.5
-      },
-      {
-        "part": "lcd_module",
-        "material": "datasheet",
-        "mass_g": 420.0
-      },
-      {
-        "part": "main_bracket",
-        "material": "al6082",
-        "mass_g": 369.2
-      },
-      {
-        "part": "upper_housing",
-        "material": "abs",
-        "mass_g": 318.0
-      },
-      {
-        "part": "lower_bracket",
-        "material": "al6082",
-        "mass_g": 240.9
-      },
-      {
-        "part": "lower_panel",
-        "material": "abs",
-        "mass_g": 217.9
-      },
-      {
-        "part": "dcdc_converter",
-        "material": "datasheet",
-        "mass_g": 150.0
-      },
-      {
-        "part": "cable_tail",
-        "material": "datasheet",
-        "mass_g": 120.0
-      },
-      {
-        "part": "adb_video_board",
-        "material": "datasheet",
-        "mass_g": 60.0
-      },
-      {
-        "part": "led_driver_board",
-        "material": "datasheet",
-        "mass_g": 30.0
-      }
-    ]
+    "hinge_moment_Nm": {
+      "stowed": 2.94,
+      "deployed": 6.7,
+      "max": 7.31,
+      "angle_of_max_deg": 65
+    },
+    "by_part_g": {
+      "main_bracket": 622.4,
+      "cover_glass": 422.3,
+      "lcd_module": 420.0,
+      "upper_housing": 239.3,
+      "lower_panel": 192.4,
+      "compute_up_twls": 150.0,
+      "dcdc_converter": 150.0,
+      "cable_and_connector": 150.0,
+      "lower_bracket": 113.2,
+      "adb_video_board": 60.0,
+      "m5_housing_screw": 41.4,
+      "m5_clamp_screw": 40.8,
+      "usb_4g_dongle": 30.0,
+      "led_driver_board": 25.0,
+      "standoff": 20.0,
+      "lcd_bracket_L": 13.0,
+      "lcd_bracket_R": 13.0,
+      "terminal_driver_skip": 11.0,
+      "terminal_trip_start": 11.0,
+      "low1_tab_L": 7.6,
+      "low1_tab_R": 7.6,
+      "m4_lcd_screw": 6.4,
+      "light_sensor_board": 3.0,
+      "sensor_window": 0.1
+    }
   },
   "fold_sweep": {
-    "max_swept_radius_added_mm": 502.9,
-    "max_swept_radius_oem_face_mm": 516.1,
-    "added_hangs_below_seat_when_deployed_mm": 24.0,
-    "cab_clearance": "not evaluated - no cab geometry"
+    "max_swept_radius_added_mm": 488.7,
+    "max_swept_radius_oem_seat_mm": 511.7,
+    "extra_swept_radius_mm": -23.0,
+    "hangs_below_seat_when_deployed_mm": 26.75,
+    "cab_clearance": "photo_14: nearest fixed cab feature in the sweep is the belt buckle to the right of the lower panel, which the cable connector points at; no dimensioned cab geometry, so not evaluated numerically",
+    "confidence": "low"
   }
 }

@@ -1,0 +1,38 @@
+[
+ {
+  "iteration": "iter1",
+  "A_studio_frontal": 2.62,
+  "B_studio_three_quarter": 3.93,
+  "P14_in_cab": 3.93
+ },
+ {
+  "iteration": "iter2",
+  "A_studio_frontal": 2.62,
+  "B_studio_three_quarter": 3.95,
+  "P14_in_cab": 3.93
+ },
+ {
+  "iteration": "iter3",
+  "A_studio_frontal": 1.46,
+  "B_studio_three_quarter": 4.31,
+  "P14_in_cab": 2.8
+ },
+ {
+  "iteration": "iter4",
+  "A_studio_frontal": 1.27,
+  "B_studio_three_quarter": 3.96,
+  "P14_in_cab": 2.34
+ },
+ {
+  "iteration": "iter5",
+  "A_studio_frontal": 1.27,
+  "B_studio_three_quarter": 3.96,
+  "P14_in_cab": 2.34
+ },
+ {
+  "iteration": "iter5-final",
+  "A_studio_frontal": 1.27,
+  "B_studio_three_quarter": 3.96,
+  "P14_in_cab": 2.34
+ }
+]
