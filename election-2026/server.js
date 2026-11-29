@@ -206,8 +206,27 @@ async function loop(fn, ms, name) {
 }
 
 // ---------- municipalities (best effort) ----------
+const MUNI = {};
+async function pollMuni() {
+  if (!SCOPES) return;
+  const base = OFFICIAL + '/backend-difu/scope/data/getScopeDataTopPartidosGanadores/';
+  const dir = path.join(LIVE_DIR, 'muni'); try { fs.mkdirSync(dir, { recursive: true }); } catch (e) {}
+  await pool(SCOPES, 6, async sc => {
+    try {
+      const d = await getJSON(base + sc.scopeId + '/1/2/1/1/90', { timeout: 30000 });
+      const rows = (d.mapa || []).map(m => {
+        const e = m.escrutinio || {};
+        const ps = normParties(e.partidos, CAT.c26).filter(x => x.votes > 0).sort((a, b) => b.votes - a.votes);
+        return { name: m.nombre, code: m.codigo, counted: pv(e.porcCensoNocheEscrutado) || 0, turnout: pv(e.participacion) || 0, first: ps[0]?.siglas || null, firstPct: ps[0]?.pct ?? null, second: ps[1]?.siglas || null, secondPct: ps[1]?.pct ?? null };
+      }).sort((a, b) => a.name.localeCompare(b.name, 'es'));
+      MUNI[sc.code] = { available: rows.length > 0, rows, fetchedAt: new Date().toISOString(), source: 'Ministerio del Interior', note: rows.length ? '' : 'No municipality rows in feed' };
+      try { fs.writeFileSync(path.join(dir, sc.code + '.json'), JSON.stringify(MUNI[sc.code])); } catch (e) {}
+    } catch (e) { MUNI[sc.code] = { available: false, note: 'Municipality feed error: ' + e.message, fetchedAt: new Date().toISOString() }; }
+  });
+  log('muni ok', Object.keys(MUNI).length);
+}
 async function muni(code) {
-  return { available: false, note: 'Checking the official feed for municipality data…' };
+  return MUNI[code] || { available: false, note: 'Municipality data loading…' };
 }
 
 // ---------- publisher: push live bundle to the live-data branch (read by GitHub Pages app) ----------
@@ -278,5 +297,6 @@ const server = http.createServer(async (req, res) => {
 
 server.listen(PORT, () => log('listening on', PORT));
 loop(async () => { await pollOfficial(); publish(); }, POLL_MS, 'official');
+setTimeout(() => loop(pollMuni, 120000, 'muni'), 3000);
 setTimeout(() => loop(pollMedia, 60000, 'media'), 5000);
 setTimeout(() => loop(pollHeadlines, 90000, 'headlines'), 8000);
