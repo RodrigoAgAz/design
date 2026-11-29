@@ -96,7 +96,7 @@ function renderSummary() {
       <div><b>${tot}</b><small>of 350 allocated</small></div>
     </div>
     <div class="bar">${barGs.filter(g => g.seats).map(g => `<div style="width:${g.seats / 350 * 100}%;background:${G[g.key].color}" title="${esc(G[g.key].label)}"></div>`).join('')}<span class="maj"></span></div>
-    <div class="blocs"><span><b>PP+Vox+UPN-PP ${bloc('R')}</b> <span class="mut">(fcst ${blocF('R')})</span></span><span class="mut">176</span><span><b>${bloc('L')} Left+nat.</b> <span class="mut">(fcst ${blocF('L')})</span></span></div>
+    <div class="blocs"><span><b>PP+Vox+UPN-PP+CC ${bloc('R')}</b> <span class="mut">(fcst ${blocF('R')})</span></span><span class="mut">176</span><span><b>${bloc('L')} Left+nat.</b> <span class="mut">(fcst ${blocF('L')})</span></span></div>
     <div class="chips">${gs.filter(g => g.seats || g.forecast || g.pct > 0.5).map(g => `<div class="chip" style="border-color:${G[g.key].color}">
       <div>${esc(G[g.key].label)}</div><b>${g.seats}</b> ${tot ? `<span class="${cls(g.seats - g.seats23)}">${sgn(g.seats - g.seats23, 0)}</span>` : `<span class="mut">23: ${g.seats23}</span>`}
       <div class="mut">${f1(g.pct)}% <span class="${cls(g.pct - g.pct23)}">${n.valid ? sgn(g.pct - g.pct23) : ''}</span></div>
@@ -358,7 +358,7 @@ function renderSources() {
     <h3>Live headlines</h3><div class="card">${hl.length ? hl.slice(0, 40).map(h => `<div class="hl"><a href="${esc(h.link)}" target="_blank" rel="noopener">${esc(h.title)}</a><small>${esc(h.outlet)} · ${hhmm(h.time)}</small></div>`).join('') : '<p class="note">Loading headlines…</p>'}
     <div class="src">${HEAD?.feeds ? HEAD.feeds.map(f => `${esc(f.outlet)}: ${f.ok ? 'ok' : 'unavailable'}`).join(' · ') : ''}</div></div>
     <h3>Party mapping (tell me corrections)</h3><div class="card scroll"><table><thead><tr><th>Official list (2026)</th><th>Counted as</th><th>Bloc</th></tr></thead><tbody>
-    ${(META.catalog26 || []).filter(c => c.group !== 'OTH').sort((a, b) => a.group.localeCompare(b.group)).map(c => `<tr><td>${esc(c.siglas)} <span class="mut">${esc(c.name)}</span></td><td>${esc(G[c.group].label)}</td><td>${{ R: 'PP+Vox', L: 'Left+nat.', O: 'Other' }[G[c.group].bloc]}</td></tr>`).join('')}
+    ${(META.catalog26 || []).filter(c => c.group !== 'OTH').sort((a, b) => a.group.localeCompare(b.group)).map(c => `<tr><td>${esc(c.siglas)} <span class="mut">${esc(c.name)}</span></td><td>${esc(G[c.group].label)}</td><td>${{ R: 'PP+Vox+CC', L: 'Left+nat.', O: 'Other' }[G[c.group].bloc]}</td></tr>`).join('')}
     </tbody></table><div class="src">From the official candidacy catalogue (agrupación codes). Everything else = Others. 2023 comparison: Sumar→Frente Amplio, UPN→UPN-PP.</div></div>
     <div class="card"><h3 style="margin-top:0">Baseline</h3><div class="note">2023 results by province and 2026 seat allocation: gastiaso/porra-electoral datos/base_23J.csv (data only). D'Hondt check on it reproduces 2023: PP 137, PSOE 121, Vox 33, Sumar 31 ✔. 2026 allocation changes: Madrid 37→38, Cádiz 9→8.
     ${(() => { const bad = (S.provinces || []).filter(p => { const b = META.base.find(x => norm(x.district) === norm(p.name)); return b && p.seats && b.seats26 !== p.seats; }); return bad.length ? `<br><span class="badge">≠</span> Feed seats differ from baseline in: ${bad.map(p => esc(p.name)).join(', ')}` : '<br>Feed seat counts per province match the baseline ✔'; })()}</div></div>`;

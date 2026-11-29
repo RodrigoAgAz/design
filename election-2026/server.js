@@ -19,13 +19,31 @@ fs.mkdirSync(SNAP, { recursive: true });
 const log = (...a) => console.log(new Date().toISOString(), ...a);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
+const WAF = require('./lib/waftoken');
 async function getJSON(url, opts = {}) {
+  if (url.startsWith(OFFICIAL)) {
+    if (!WAF.get()) await WAF.refresh(OFFICIAL + '/').catch(e => log('waf token error', e.message));
+    try { return await rawGet(url, { ...opts, official: true }); }
+    catch (e) {
+      if (!/HTTP 202|empty/.test(e.message)) throw e;
+      log('official challenge hit, refreshing token');
+      await WAF.refresh(OFFICIAL + '/', true).catch(x => log('waf token error', x.message));
+      return rawGet(url, { ...opts, official: true });
+    }
+  }
+  return rawGet(url, opts);
+}
+async function rawGet(url, opts = {}) {
   const ctl = new AbortController();
   const to = setTimeout(() => ctl.abort(), opts.timeout || 20000);
   try {
-    const r = await fetch(url, { headers: { 'user-agent': UA, accept: 'application/json, text/plain, */*', 'accept-language': 'es-ES,es;q=0.9', referer: OFFICIAL + '/', ...(opts.headers || {}) }, signal: ctl.signal });
-    if (!r.ok) throw new Error('HTTP ' + r.status);
-    return opts.text ? await r.text() : await r.json();
+    const h = { 'user-agent': opts.official ? WAF.ua() : UA, accept: 'application/json, text/plain, */*', 'accept-language': 'es-ES,es;q=0.9', referer: OFFICIAL + '/', ...(opts.headers || {}) };
+    if (opts.official && WAF.get()) h.cookie = 'aws-waf-token=' + WAF.get();
+    const r = await fetch(url, { headers: h, signal: ctl.signal });
+    if (!r.ok || r.status === 202) throw new Error('HTTP ' + r.status);
+    const t = await r.text();
+    if (!t) throw new Error('empty body');
+    return opts.text ? t : JSON.parse(t);
   } finally { clearTimeout(to); }
 }
 
@@ -49,10 +67,19 @@ let CAT = null; // party catalogue
 let SCOPES = null; // [{code,name,ccaa,scopeId}]
 
 async function loadReference() {
-  const [partidos, nat] = await Promise.all([
-    getJSON(OFFICIAL + '/backend-difu/nomenclator/getPartidosColorAgrup'),
-    getJSON(OFFICIAL + '/backend-difu/scope/data/getScopeData/00000000000000000000000b/1/2/0/1/30'),
-  ]);
+  const refFile = path.join(DATA, 'reference.json');
+  let partidos, nat;
+  try {
+    [partidos, nat] = await Promise.all([
+      getJSON(OFFICIAL + '/backend-difu/nomenclator/getPartidosColorAgrup'),
+      getJSON(OFFICIAL + '/backend-difu/scope/data/getScopeData/00000000000000000000000b/1/2/0/1/30'),
+    ]);
+    fs.writeFileSync(refFile, JSON.stringify({ partidos, nat }));
+  } catch (e) {
+    if (!fs.existsSync(refFile)) throw e;
+    log('reference from disk cache:', e.message);
+    ({ partidos, nat } = JSON.parse(fs.readFileSync(refFile, 'utf8')));
+  }
   CAT = P.makeCatalog(partidos);
   SCOPES = nat.mapa.map(m => ({ code: m.codigo, name: m.nombre, ccaa: (m.padres || [])[0]?.nombre || '', scopeId: m.id.scopeId }));
   fs.writeFileSync(path.join(__dirname, 'public', 'meta.json'), JSON.stringify(metaObj()));
@@ -124,7 +151,7 @@ async function pollOfficial() {
   if (!CAT) await loadReference();
   const base = OFFICIAL + '/backend-difu/scope/data/getScopeData/';
   const natRaw = await cached('nat', 25000, () => getJSON(base + '00000000000000000000000b/1/2/1/0'));
-  const provs = await pool(SCOPES, 10, async sc => {
+  const provs = await pool(SCOPES, 4, async sc => {
     try {
       const raw = await cached('p' + sc.scopeId, 25000, () => getJSON(base + sc.scopeId + '/1/2/1/0'));
       return normScope(raw, sc);

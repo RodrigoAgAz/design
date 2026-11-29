@@ -13,7 +13,7 @@ const GROUPS = [
   ['JUNTS', 'Junts', '#1fb5c7', 'L'],
   ['PNV', 'PNV', '#2b7a3d', 'L'],
   ['BNG', 'BNG', '#76b2e1', 'L'],
-  ['CC', 'CC', '#e8c900', 'L'],
+  ['CC', 'CC', '#e8c900', 'R'],
   ['ADELANTE', 'Adelante Andalucía', '#24c87f', 'L'],
   ['COMPROMIS', 'Compromís-Front Valencià', '#e07b28', 'L'],
   ['UPC', 'Unidad del Pueblo Canario', '#c2185b', 'L'],
