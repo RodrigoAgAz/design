@@ -5,7 +5,7 @@ const fmt = n => n == null ? '–' : Number(n).toLocaleString('es-ES');
 const f1 = n => n == null || isNaN(n) ? '–' : Number(n).toFixed(1);
 const sgn = (n, d = 1) => n == null || isNaN(n) ? '–' : (n > 0 ? '+' : n < 0 ? '−' : '±') + Math.abs(n).toFixed(d);
 const cls = n => n > 0 ? 'up' : n < 0 ? 'down' : 'mut';
-const hhmm = iso => iso ? new Date(iso).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'Europe/Madrid' }) : '–';
+const hhmm = iso => iso && !/^2026-11-28T23:00/.test(iso) ? new Date(iso).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'Europe/Madrid' }) : '–';
 const SRC = 'Ministerio del Interior (provisional)';
 
 let META = null, S = null, MAP = null, MEDIA = null, HEAD = null;
@@ -89,7 +89,7 @@ function renderSummary() {
     <div class="bar">${barGs.filter(g => g.seats).map(g => `<div style="width:${g.seats / 350 * 100}%;background:${G[g.key].color}" title="${esc(G[g.key].label)}"></div>`).join('')}<span class="maj"></span></div>
     <div class="blocs"><span><b>PP+Vox+UPN-PP ${bloc('R')}</b> <span class="mut">(fcst ${blocF('R')})</span></span><span class="mut">176</span><span><b>${bloc('L')} Left+nat.</b> <span class="mut">(fcst ${blocF('L')})</span></span></div>
     <div class="chips">${gs.filter(g => g.seats || g.forecast || g.pct > 0.5).map(g => `<div class="chip" style="border-color:${G[g.key].color}">
-      <div>${esc(G[g.key].label)}</div><b>${g.seats}</b> <span class="${cls(g.seats - g.seats23)}">${sgn(g.seats - g.seats23, 0)}</span>
+      <div>${esc(G[g.key].label)}</div><b>${g.seats}</b> ${tot ? `<span class="${cls(g.seats - g.seats23)}">${sgn(g.seats - g.seats23, 0)}</span>` : `<span class="mut">23: ${g.seats23}</span>`}
       <div class="mut">${f1(g.pct)}% <span class="${cls(g.pct - g.pct23)}">${n.valid ? sgn(g.pct - g.pct23) : ''}</span></div>
       <div class="mut">fcst ${g.forecast}</div></div>`).join('')}</div>
     <div class="src">${SRC} · feed ${hhmm(n.updated)} · fetched ${hhmm(S.fetchedAt)} · seats = sum of official provincial seats · Δ vs 2023 official results</div>
