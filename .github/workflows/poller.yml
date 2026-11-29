@@ -1,0 +1,35 @@
+name: 29N live poller
+# Polls the official feed every 30 s and publishes to the live-data branch (read by the Pages app).
+on:
+  push:
+    branches: [claude/spain-election-dashboard-ug76ez]
+    paths: ['election-2026/**', '.github/workflows/poller.yml']
+  workflow_dispatch:
+concurrency:
+  group: poller
+  cancel-in-progress: true
+permissions:
+  contents: write
+jobs:
+  poll:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install headless browser (for the official site's bot challenge)
+        working-directory: election-2026
+        run: |
+          npm i --no-save --no-package-lock playwright@1.49.1
+          npx playwright install --with-deps chromium
+      - name: Check out live-data
+        run: git clone --depth 1 --branch live-data "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" "$RUNNER_TEMP/live"
+      - name: Run poller
+        working-directory: election-2026
+        env:
+          LIVE_DIR: ${{ runner.temp }}/live
+        run: |
+          mkdir -p data
+          while true; do node server.js || true; echo "restarting"; sleep 3; done

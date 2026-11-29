@@ -137,6 +137,8 @@ const groupSum = (parties, field) => {
 // ---------- polling ----------
 let STATE = { status: 'starting', provinces: [], national: null, fetchedAt: null, errors: [] };
 const CHANGES_FILE = path.join(DATA, 'changes.json');
+const LIVE_CHANGES = path.join(process.env.LIVE_DIR || '/home/user/design-live', 'changes.json');
+if (!fs.existsSync(CHANGES_FILE) && fs.existsSync(LIVE_CHANGES)) fs.copyFileSync(LIVE_CHANGES, CHANGES_FILE); // resume change log after restart
 let CHANGES = fs.existsSync(CHANGES_FILE) ? JSON.parse(fs.readFileSync(CHANGES_FILE, 'utf8')) : [];
 let lastHash = null;
 
@@ -265,7 +267,7 @@ function bundle() {
 }
 const git = (args) => new Promise((ok, ko) => execFile('git', args, { cwd: LIVE_DIR, timeout: 60000 }, (e, so, se) => e ? ko(new Error(se || e.message)) : ok(so)));
 async function publish() {
-  if (pushing || !fs.existsSync(path.join(LIVE_DIR, '.git'))) return;
+  if (process.env.PUBLISH === '0' || pushing || !fs.existsSync(path.join(LIVE_DIR, '.git'))) return;
   pushing = true;
   try {
     fs.writeFileSync(path.join(LIVE_DIR, 'live.json'), JSON.stringify(bundle()));
@@ -276,7 +278,8 @@ async function publish() {
     fs.writeFileSync(path.join(LIVE_DIR, 'changes.json'), JSON.stringify(CHANGES));
     await git(['add', '-A']);
     await git(['-c', 'user.name=election-bot', '-c', 'user.email=bot@localhost', 'commit', '-q', '-m', 'live ' + STATE.fetchedAt, '--allow-empty']);
-    await git(['push', '-q', 'origin', 'HEAD:live-data']);
+    try { await git(['push', '-q', 'origin', 'HEAD:live-data']); }
+    catch (e) { await git(['pull', '-q', '--rebase', '-X', 'theirs', 'origin', 'live-data']).catch(() => {}); await git(['push', '-q', 'origin', 'HEAD:live-data']); }
     lastPush = Date.now();
     log('published live-data');
   } catch (e) { log('publish error', String(e.message).slice(0, 300)); }
