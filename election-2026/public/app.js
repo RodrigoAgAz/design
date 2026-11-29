@@ -2,6 +2,7 @@
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmt = n => n == null ? '–' : Number(n).toLocaleString('es-ES');
+const fg = n => n == null || isNaN(n) ? '–' : Number(n).toFixed(n < 0.1 ? 2 : 1);
 const f1 = n => n == null || isNaN(n) ? '–' : Number(n).toFixed(1);
 const sgn = (n, d = 1) => n == null || isNaN(n) ? '–' : (n > 0 ? '+' : n < 0 ? '−' : '±') + Math.abs(n).toFixed(d);
 const cls = n => n > 0 ? 'up' : n < 0 ? 'down' : 'mut';
@@ -226,7 +227,7 @@ document.querySelectorAll('.modes button').forEach(b => b.onclick = () => {
 
 function provRow(p) {
   const l = leader(p); const [c, o] = provColor(p);
-  const extra = mode === 'tight' && p.dh?.gapPts != null ? `gap ${f1(p.dh.gapPts)} pt` : mode === 'turnout' && p.turnout ? `${sgn(p.turnout - p.turnout23)} pt` : l ? `${esc(G[l.group]?.label)} ${f1(l.pct)}%` : '';
+  const extra = mode === 'tight' && p.dh?.gapPts != null ? `gap ${fg(p.dh.gapPts)} pt` : mode === 'turnout' && p.turnout ? `${sgn(p.turnout - p.turnout23)} pt` : l ? `${esc(G[l.group]?.label)} ${f1(l.pct)}%` : '';
   return `<div class="pitem" data-code="${p.code}"><span class="sw" style="background:${c};opacity:${Math.max(o, .35)}"></span>
     <div class="nm">${esc(p.name)}<small>${p.seats ?? '?'} seats · ${f1(p.counted)}% counted${p.tight ? ' · <b style="color:var(--red)">tight</b>' : ''}</small></div>
     <div class="rt">${extra}</div></div>`;
@@ -267,7 +268,7 @@ function openSheet(code, rerender) {
     <div class="card ${p.tight ? 'tight' : ''}"><h3 style="margin-top:0">Last-seat fight ${p.tight ? '<span class="badge">TIGHT</span>' : ''}</h3>
       ${dh && dh.last ? `<div>Final seat: <b>${esc(name(dh.last.party))}</b> <span class="mut">(quotient ${fmt(dh.last.quotient)}, divisor ${dh.last.divisor})</span></div>
       <div>Next in line: <b>${dh.next ? esc(name(dh.next.party)) : '–'}</b> ${dh.next ? `<span class="mut">(quotient ${fmt(dh.next.quotient)})</span>` : ''}</div>
-      <div>Gap: <b>${fmt(dh.gapVotes)} votes</b> = <b>${f1(dh.gapPts)} pts</b> of valid votes</div>
+      <div>Gap: <b>${fmt(dh.gapVotes)} votes</b> = <b>${fg(dh.gapPts)} pts</b> of valid votes</div>
       ${p.dhMismatch ? '<div class="badge warn">my D\'Hondt differs from official seat allocation</div>' : ''}`
       : '<div class="note">No votes counted yet.</div>'}
       <div class="src">D'Hondt computed here from live official votes, 3% provincial threshold (valid votes incl. blank). Gap = extra votes the runner-up needs, others unchanged.</div></div>
@@ -329,7 +330,7 @@ function renderTight() {
   const tight = l.filter(p => p.dh.gapPts < 1);
   const nm = (p, c) => (p.parties.find(x => x.code === c) || {}).siglas || c;
   const row = p => `<div class="pitem ${p.dh.gapPts < 1 ? 'tight' : ''}" data-code="${p.code}"><div class="nm">${esc(p.name)} <small>${p.seats} seats · ${f1(p.counted)}% counted</small></div>
-    <div class="rt"><b>${esc(nm(p, p.dh.last.party))}</b> holds · <b>${esc(nm(p, p.dh.next?.party))}</b> next<br><span class="mut">${fmt(p.dh.gapVotes)} votes · ${f1(p.dh.gapPts)} pt</span></div></div>`;
+    <div class="rt"><b>${esc(nm(p, p.dh.last.party))}</b> holds · <b>${esc(nm(p, p.dh.next?.party))}</b> next<br><span class="mut">${fmt(p.dh.gapVotes)} votes · ${fg(p.dh.gapPts)} pt</span></div></div>`;
   const ch = (S.changes || []).slice().reverse();
   $('#tab-tight').innerHTML = `<h3>Last seat within 1 point (${tight.length})</h3>${tight.map(row).join('') || '<p class="note">None yet.</p>'}
     <details><summary class="note" style="min-height:44px;display:flex;align-items:center">All other provinces by closeness</summary>${l.filter(p => p.dh.gapPts >= 1).map(row).join('')}</details>

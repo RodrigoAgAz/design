@@ -3,7 +3,7 @@ name: 29N live poller
 on:
   push:
     branches: [claude/spain-election-dashboard-ug76ez]
-    paths: ['election-2026/**', '.github/workflows/poller.yml']
+    paths: ['election-2026/server.js', 'election-2026/lib/**', '.github/workflows/poller.yml']
   workflow_dispatch:
 concurrency:
   group: poller
