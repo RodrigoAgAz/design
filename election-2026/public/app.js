@@ -55,7 +55,10 @@ async function refresh() {
 function tick() {
   if (!S || !S.fetchedAt) return;
   const s = Math.round((Date.now() - new Date(S.fetchedAt)) / 1000);
-  $('#ago').textContent = `updated ${hhmm(S.fetchedAt)} (${s}s ago)`;
+  const el = $('#ago');
+  el.textContent = s > 120 ? `⚠ STALE: last data ${hhmm(S.fetchedAt)} (${Math.round(s / 60)} min ago)` : `updated ${hhmm(S.fetchedAt)} (${s}s ago)`;
+  el.style.color = s > 120 ? 'var(--red)' : '';
+  el.style.fontWeight = s > 120 ? '700' : '';
 }
 
 const provs = () => (S?.provinces || []).slice().sort((a, b) => a.name.localeCompare(b.name, 'es'));
@@ -269,7 +272,7 @@ function openSheet(code, rerender) {
       : '<div class="note">No votes counted yet.</div>'}
       <div class="src">D'Hondt computed here from live official votes, 3% provincial threshold (valid votes incl. blank). Gap = extra votes the runner-up needs, others unchanged.</div></div>
     <div class="card scroll"><table><thead><tr><th>Party</th><th>Votes</th><th>%</th><th>Δ%23</th><th>Seats</th><th>Δ23</th></tr></thead><tbody>${rows || '<tr><td colspan="6" class="note">No votes counted yet</td></tr>'}</tbody></table>
-      <div class="src">${SRC} · feed ${hhmm(p.updated)} · valid ${fmt(p.valid)} · blank ${fmt(p.blank)} · null ${fmt(p.nulls)}<br>2023 seats here: ${s23 || '–'} (official 2023 results via same feed). Δ by party group, see mapping in Sources.</div></div>
+      <div class="src">${p.partial ? '<b>Only the top 3 parties are available yet; full detail loads within a few minutes.</b><br>' : ''}${p.detailBehind ? '<b>Party detail as of ' + hhmm(p.detailAt) + '; % counted above is newer.</b><br>' : ''}${SRC} · detail ${hhmm(p.detailAt || p.updated)} · valid ${fmt(p.valid)} · blank ${fmt(p.blank)} · null ${fmt(p.nulls)}<br>2023 seats here: ${s23 || '–'} (official 2023 results via same feed). Δ by party group, see mapping in Sources.</div></div>
     <div class="card"><h3 style="margin-top:0">Municipalities</h3><div id="muni" class="note">Loading…</div></div>
     <p class="note">Swipe left/right or use ‹ › for the next province.</p>`;
   colorMap();

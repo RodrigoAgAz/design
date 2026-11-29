@@ -110,7 +110,7 @@ function normScope(raw, meta) {
   const out = {
     code: s.codigo, name: meta ? meta.name : s.nombre, ccaa: meta ? meta.ccaa : '',
     seats, updated: e.envio ? (pv(e.fecha) || null) : null, envio: e.envio ?? null,
-    counted: pv(e.porcMesasEscrutadas) || 0, censusCounted: pv(e.porcCensoNocheEscrutado) || 0,
+    counted: pv(e.porcCensoNocheEscrutado) || pv(e.porcMesasEscrutadas) || 0, mesasCounted: pv(e.porcMesasEscrutadas) || 0,
     turnout: pv(e.participacion) || 0, turnout23: pv(ant.participacion) ?? null,
     valid, blank: pv(e.votosBlancos) || 0, nulls: pv(e.votosNulos) || 0, total: pv(e.votosTotales) || 0,
     parties, parties23: parties23.map(p => ({ group: p.group, siglas: p.siglas, votes: p.votes, pct: p.pct, seats: p.seats })),
@@ -151,47 +151,82 @@ async function pool(items, n, fn) {
   return out;
 }
 
+// Rate-aware polling: the official WAF blocks IPs making too many requests, so per 30 s cycle we make
+// 2 summary requests (national + all-province map summary) + DETAIL_PER_CYCLE province details (~10 total).
+const DETAIL = {}; // code -> { prov, at, sig }
+const DETAIL_PER_CYCLE = 7;
+(function seedDetail() { // resume from last published bundle so a restart does not burst 52 requests
+  try {
+    const b = JSON.parse(fs.readFileSync(path.join(process.env.LIVE_DIR || '/home/user/design-live', 'live.json'), 'utf8'));
+    for (const p of b.provinces || []) if (p.parties && p.parties.length && !p.partial) DETAIL[p.code] = { prov: p, at: new Date(p.detailAt || b.fetchedAt).getTime(), sig: p.sig || '' };
+    log('seeded detail for', Object.keys(DETAIL).length, 'provinces');
+  } catch (e) {}
+})();
+const sigOf = m => m && m.escrutinio ? JSON.stringify([pv(m.escrutinio.votosTotales), pv(m.escrutinio.porcCensoNocheEscrutado)]) : '';
+
 async function pollOfficial() {
   const t0 = Date.now(); const errors = [];
   if (!CAT) await loadReference();
-  const base = OFFICIAL + '/backend-difu/scope/data/getScopeData/';
-  const natRaw = await cached('nat', 25000, () => getJSON(base + '00000000000000000000000b/1/2/1/0'));
-  const provs = await pool(SCOPES, 4, async sc => {
+  const base = OFFICIAL + '/backend-difu/scope/data/';
+  const [natRaw, circ] = await Promise.all([
+    getJSON(base + 'getScopeData/00000000000000000000000b/1/2/1/0'),
+    getJSON(base + 'getScopeDataCircunsTopPartidosGanadores/00000000000000000000000b/1/2/1/1'),
+  ]);
+  const sum = {}; for (const m of circ.mapa || []) sum[m.codigo] = m;
+  const now = Date.now();
+  const cand = SCOPES.map(sc => {
+    const d = DETAIL[sc.code], sig = sigOf(sum[sc.code]);
+    if (!d) return [sc, 1e13, sig];
+    if (d.sig === sig && now - d.at < 10 * 60000) return [sc, -1, sig];
+    return [sc, (now - d.at) + (d.prov.tight ? 120000 : 0), sig];
+  }).filter(x => x[1] >= 0).sort((a, b) => b[1] - a[1]).slice(0, DETAIL_PER_CYCLE);
+  for (const [sc, , sig] of cand) {
     try {
-      const raw = await cached('p' + sc.scopeId, 25000, () => getJSON(base + sc.scopeId + '/1/2/1/0'));
-      return normScope(raw, sc);
-    } catch (e) { errors.push(sc.name + ': ' + e.message); const prev = STATE.provinces.find(p => p.code === sc.code); return prev || { code: sc.code, name: sc.name, ccaa: sc.ccaa, error: e.message, parties: [] }; }
+      const raw = await getJSON(base + 'getScopeData/' + sc.scopeId + '/1/2/1/0');
+      const pr = normScope(raw, sc); pr.detailAt = new Date().toISOString(); pr.sig = sig;
+      DETAIL[sc.code] = { prov: pr, at: Date.now(), sig };
+    } catch (e) { errors.push(sc.name + ': ' + e.message); }
+  }
+  const provs = SCOPES.map(sc => {
+    const m = sum[sc.code]; const e = (m && m.escrutinio) || {};
+    const fresh = { counted: pv(e.porcCensoNocheEscrutado) || 0, turnout: pv(e.participacion) || 0, summarySig: sigOf(m) };
+    const d = DETAIL[sc.code];
+    if (d) return { ...d.prov, ...fresh, detailBehind: d.sig !== fresh.summarySig };
+    // no full detail yet: top-3 parties from the map summary
+    const parties = normParties(e.partidos, CAT.c26).sort((a, b) => b.votes - a.votes);
+    return { code: sc.code, name: sc.name, ccaa: sc.ccaa, seats: e.cargos || null, partial: true, parties, parties23: [], ...fresh, updated: null };
   });
   const nat = normScope(natRaw);
-  // national seats = sum of official provincial seats; votes/shares from the national scope
-  const seatsByGroup = {}; const dhByGroup = {};
+  const natSeats = groupSum(nat.parties, 'seats');
+  const provSeats = {}; const dhByGroup = {};
   for (const p of provs) {
-    for (const x of p.parties || []) seatsByGroup[x.group] = (seatsByGroup[x.group] || 0) + x.seats;
+    for (const x of p.parties || []) provSeats[x.group] = (provSeats[x.group] || 0) + x.seats;
     if (p.dh) for (const x of p.parties) dhByGroup[x.group] = (dhByGroup[x.group] || 0) + (p.dh.seats[x.code] || 0);
   }
-  const seats23ByGroup = {};
-  for (const p of provs) for (const x of p.parties23 || []) seats23ByGroup[x.group] = (seats23ByGroup[x.group] || 0) + x.seats;
+  const natTotal = Object.values(natSeats).reduce((a, b) => a + b, 0);
+  const seatsByGroup = natTotal ? natSeats : provSeats; // official national seat totals
   const votesByGroup = groupSum(nat.parties, 'votes');
   const votes23ByGroup = groupSum(nat.parties23, 'votes');
   nat.groups = P.GROUPS.map(([k]) => ({
-    key: k, seats: seatsByGroup[k] || 0, seatsDh: dhByGroup[k] || 0, seats23: seats23ByGroup[k] || 0,
+    key: k, seats: seatsByGroup[k] || 0, seatsDh: dhByGroup[k] || 0, seats23: P.SEATS23[k] || 0,
     votes: votesByGroup[k] || 0, pct: nat.valid ? (votesByGroup[k] || 0) / nat.valid * 100 : 0,
     pct23: nat.valid23 ? (votes23ByGroup[k] || 0) / nat.valid23 * 100 : 0, forecast: P.FORECAST[k] || 0,
   })).filter(g => g.seats || g.votes || g.seats23 || g.forecast);
+  nat.seatSource = natTotal ? 'national scope' : 'sum of provinces';
   delete nat.parties23;
   lastOk = Date.now();
   const prev = STATE;
-  STATE = { status: 'ok', fetchedAt: new Date().toISOString(), tookMs: Date.now() - t0, national: nat, provinces: provs, errors };
+  STATE = { status: 'ok', fetchedAt: new Date().toISOString(), tookMs: Date.now() - t0, national: nat, provinces: provs, errors, detailFetched: cand.map(c => c[0].code), requestsThisCycle: 2 + cand.length };
   detectChanges(prev, STATE);
   saveSnapshot(STATE);
-  log('poll ok', provs.length, 'provs', nat.counted + '% counted', errors.length, 'errors', STATE.tookMs + 'ms');
+  log('poll ok', nat.counted + '% counted', 'details', cand.length, errors.length, 'errors', STATE.tookMs + 'ms');
 }
 
 function detectChanges(prev, cur) {
   if (!prev.provinces || !prev.provinces.length) return;
   for (const p of cur.provinces) {
     const q = prev.provinces.find(x => x.code === p.code);
-    if (!q || !q.parties || !p.parties) continue;
+    if (!q || !q.parties || !p.parties || q.partial || p.partial) continue;
     const a = groupSum(q.parties, 'seats'), b = groupSum(p.parties, 'seats');
     const ta = Object.values(a).reduce((s, v) => s + v, 0), tb = Object.values(b).reduce((s, v) => s + v, 0);
     if (!ta || !tb) continue; // first allocation is not a change of hands
@@ -240,23 +275,22 @@ async function loop(fn, ms, name) {
 
 // ---------- municipalities (best effort) ----------
 const MUNI = {};
+let muniIdx = 0;
 async function pollMuni() {
   if (!SCOPES) return;
   const base = OFFICIAL + '/backend-difu/scope/data/getScopeDataTopPartidosGanadores/';
   const dir = path.join(LIVE_DIR, 'muni'); try { fs.mkdirSync(dir, { recursive: true }); } catch (e) {}
-  await pool(SCOPES, 6, async sc => {
-    try {
-      const d = await getJSON(base + sc.scopeId + '/1/2/1/1/90', { timeout: 30000 });
-      const rows = (d.mapa || []).map(m => {
-        const e = m.escrutinio || {};
-        const ps = normParties(e.partidos, CAT.c26).filter(x => x.votes > 0).sort((a, b) => b.votes - a.votes);
-        return { name: m.nombre, code: m.codigo, counted: pv(e.porcCensoNocheEscrutado) || 0, turnout: pv(e.participacion) || 0, first: ps[0]?.siglas || null, firstPct: ps[0]?.pct ?? null, second: ps[1]?.siglas || null, secondPct: ps[1]?.pct ?? null };
-      }).sort((a, b) => a.name.localeCompare(b.name, 'es'));
-      MUNI[sc.code] = { available: rows.length > 0, rows, fetchedAt: new Date().toISOString(), source: 'Ministerio del Interior', note: rows.length ? '' : 'No municipality rows in feed' };
-      try { fs.writeFileSync(path.join(dir, sc.code + '.json'), JSON.stringify(MUNI[sc.code])); } catch (e) {}
-    } catch (e) { MUNI[sc.code] = { available: false, note: 'Municipality feed error: ' + e.message, fetchedAt: new Date().toISOString() }; }
-  });
-  log('muni ok', Object.keys(MUNI).length);
+  const sc = SCOPES[muniIdx++ % SCOPES.length];
+  try {
+    const d = await getJSON(base + sc.scopeId + '/1/2/1/1/90', { timeout: 30000 });
+    const rows = (d.mapa || []).map(m => {
+      const e = m.escrutinio || {};
+      const ps = normParties(e.partidos, CAT.c26).filter(x => x.votes > 0).sort((a, b) => b.votes - a.votes);
+      return { name: m.nombre, code: m.codigo, counted: pv(e.porcCensoNocheEscrutado) || 0, turnout: pv(e.participacion) || 0, first: ps[0]?.siglas || null, firstPct: ps[0]?.pct ?? null, second: ps[1]?.siglas || null, secondPct: ps[1]?.pct ?? null };
+    }).sort((a, b) => a.name.localeCompare(b.name, 'es'));
+    MUNI[sc.code] = { available: rows.length > 0, rows, fetchedAt: new Date().toISOString(), source: 'Ministerio del Interior', note: rows.length ? '' : 'No municipality rows in feed' };
+    fs.writeFileSync(path.join(dir, sc.code + '.json'), JSON.stringify(MUNI[sc.code]));
+  } catch (e) { log('muni error', sc.name, e.message); }
 }
 async function muni(code) {
   return MUNI[code] || { available: false, note: 'Municipality data loading…' };
@@ -334,6 +368,6 @@ const server = http.createServer(async (req, res) => {
 
 server.listen(PORT, () => log('listening on', PORT));
 loop(async () => { await pollOfficial(); publish(); }, POLL_MS, 'official');
-setTimeout(() => loop(pollMuni, 120000, 'muni'), 3000);
+setTimeout(() => loop(pollMuni, 30000, 'muni'), 15000);
 setTimeout(() => loop(pollMedia, 60000, 'media'), 5000);
 setTimeout(() => loop(pollHeadlines, 90000, 'headlines'), 8000);
