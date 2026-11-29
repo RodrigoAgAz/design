@@ -347,9 +347,12 @@ function renderSources() {
   const srcs = [{ name: 'Interior (official)', status: 'ok', seats: off, counted: n.counted, updated: n.updated, official: true, url: 'https://resultados.29neleccionesgenerales.es' }, ...((MEDIA && MEDIA.sources) || [])];
   const cell = (s, k) => {
     if (s.status !== 'ok' || !s.seats) return '<td class="mut">–</td>';
-    const v = s.seats[k]; if (v == null) return '<td class="mut">n/a</td>';
-    const bad = !s.official && v !== (off[k] || 0);
-    return `<td>${v}${bad ? '<span class="badge">≠</span>' : ''}</td>`;
+    const v = s.seats[k]; if (v == null) return `<td class="mut">${k === 'UPNPP' && !s.official ? 'in PP' : 'n/a'}</td>`;
+    // a source that does not report UPN-PP separately counts it inside PP: compare like with like
+    const merged = !s.official && k === 'PP' && s.seats.UPNPP == null;
+    const ref = merged ? (off.PP || 0) + (off.UPNPP || 0) : (off[k] || 0);
+    const bad = !s.official && v !== ref;
+    return `<td>${v}${merged ? '<sup class="mut">+UPN</sup>' : ''}${bad ? '<span class="badge">≠</span>' : ''}</td>`;
   };
   const status = s => s.status === 'ok' ? `<span class="badge ok">ok</span>` : s.status === 'pending' ? `<span class="badge gray">pending</span>` : `<span class="badge">unavailable</span>`;
   const countedBad = s => s.status === 'ok' && !s.official && s.counted != null && Math.abs(s.counted - n.counted) > 0.5;
