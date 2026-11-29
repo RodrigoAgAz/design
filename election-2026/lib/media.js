@@ -199,7 +199,9 @@ const SOURCES = [
       const h = await step(tried, u, () => get(u, { text: true, timeout: SOURCE_TIMEOUT, headers: { accept: 'text/html' } }));
       const seats = parseSeatsTable(String(h), tried);
       if (!seats) return { status: 'unavailable', seats: null, counted: null, updated: null, note: 'Counting phase, but no parseable seats table found in the HTML.' };
-      return { seats, counted: null, updated: null, note: 'Parsed from ElectoralLab HTML (relays Interior provisional data). Counted % not parsed.' };
+      const cm = /con el ([\d.,]+)(?:&nbsp;|\s)*%\s*escrutado/i.exec(String(h));
+      const counted = cm ? +cm[1].replace(/\./g, '').replace(',', '.') : null;
+      return { seats, counted, updated: null, note: 'Parsed from the national table in ElectoralLab HTML (first seats table on the page).' };
     },
   },
 ];
@@ -215,7 +217,7 @@ function parseSeatsTable(h, tried) {
     const pi = head.findIndex(x => /partido|candidatura|lista/.test(x));
     const si = head.findIndex(x => /esca|diputad/.test(x));
     if (pi < 0 || si < 0) continue;
-    const pairs = rows.slice(1).filter(r => /^\d+$/.test(r[si] || '')).map(r => [byLabel(r[pi]), +r[si]]);
+    const pairs = rows.slice(1).filter(r => /^\d+/.test(r[si] || '')).map(r => [byLabel(r[pi]), parseInt(r[si], 10)]);
     const tot = pairs.reduce((a, [, n]) => a + n, 0);
     if (pairs.length && tot > 0 && tot <= 350) { tried.push(`seats table parsed: ${pairs.length} rows, ${tot} seats`); return seatObj(pairs); }
   }
