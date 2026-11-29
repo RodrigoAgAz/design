@@ -55,7 +55,10 @@ async function refresh() {
 function tick() {
   if (!S || !S.fetchedAt) return;
   const s = Math.round((Date.now() - new Date(S.fetchedAt)) / 1000);
-  $('#ago').textContent = `updated ${hhmm(S.fetchedAt)} (${s}s ago)`;
+  const el = $('#ago');
+  el.textContent = s > 120 ? `⚠ STALE: last data ${hhmm(S.fetchedAt)} (${Math.round(s / 60)} min ago)` : `updated ${hhmm(S.fetchedAt)} (${s}s ago)`;
+  el.style.color = s > 120 ? 'var(--red)' : '';
+  el.style.fontWeight = s > 120 ? '700' : '';
 }
 
 const provs = () => (S?.provinces || []).slice().sort((a, b) => a.name.localeCompare(b.name, 'es'));
