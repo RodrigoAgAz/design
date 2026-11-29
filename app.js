@@ -96,7 +96,7 @@ function renderSummary() {
       <div><b>${tot}</b><small>of 350 allocated</small></div>
     </div>
     <div class="bar">${barGs.filter(g => g.seats).map(g => `<div style="width:${g.seats / 350 * 100}%;background:${G[g.key].color}" title="${esc(G[g.key].label)}"></div>`).join('')}<span class="maj"></span></div>
-    <div class="blocs"><span><b>PP+Vox+UPN-PP+CC ${bloc('R')}</b> <span class="mut">(fcst ${blocF('R')})</span></span><span class="mut">176</span><span><b>${bloc('L')} Left+nat.</b> <span class="mut">(fcst ${blocF('L')})</span></span></div>
+    <div class="blocs"><div><b>${bloc('R')}</b> PP+Vox+UPN-PP+CC <span class="mut">fcst ${blocF('R')}</span></div><div style="text-align:right"><b>${bloc('L')}</b> Left+nat. <span class="mut">fcst ${blocF('L')}</span></div></div><div class="note" style="text-align:center">majority 176 · others ${bloc('O')}</div>
     <div class="chips">${gs.filter(g => g.seats || g.forecast || g.pct > 0.5).map(g => `<div class="chip" style="border-color:${G[g.key].color}">
       <div>${esc(G[g.key].label)}</div><b>${g.seats}</b> ${tot ? `<span class="${cls(g.seats - g.seats23)}">${sgn(g.seats - g.seats23, 0)}</span>` : `<span class="mut">23: ${g.seats23}</span>`}
       <div class="mut">${f1(g.pct)}% <span class="${cls(g.pct - g.pct23)}">${n.valid ? sgn(g.pct - g.pct23) : ''}</span></div>

@@ -21,7 +21,7 @@ main{padding:0 12px}
 .bar{position:relative;display:flex;height:26px;border-radius:6px;overflow:hidden;background:var(--card2);margin:8px 0 4px}
 .bar>div{height:100%}
 .bar .maj{position:absolute;left:50.2857%;top:-3px;bottom:-3px;width:2px;background:var(--fg)}
-.blocs{display:flex;justify-content:space-between;font-size:13px}
+.blocs{display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:13px}
 .chips{display:flex;gap:6px;overflow-x:auto;padding:4px 0 2px;scrollbar-width:none}
 .chip{flex:0 0 auto;border-radius:10px;padding:6px 8px;background:var(--card2);border-left:4px solid;min-width:84px;font-size:12px}
 .chip b{font-size:17px}
