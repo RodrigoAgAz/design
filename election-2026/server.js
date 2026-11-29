@@ -141,6 +141,9 @@ const LIVE_CHANGES = path.join(process.env.LIVE_DIR || '/home/user/design-live',
 if (!fs.existsSync(CHANGES_FILE) && fs.existsSync(LIVE_CHANGES)) fs.copyFileSync(LIVE_CHANGES, CHANGES_FILE); // resume change log after restart
 let CHANGES = fs.existsSync(CHANGES_FILE) ? JSON.parse(fs.readFileSync(CHANGES_FILE, 'utf8')) : [];
 let lastHash = null;
+let lastOk = Date.now();
+// watchdog: if nothing succeeded for 2 min, exit so the supervisor loop restarts us clean
+setInterval(() => { if (Date.now() - lastOk > 120000) { log('watchdog: no successful poll for 2 min, exiting'); process.exit(1); } }, 15000).unref();
 
 async function pool(items, n, fn) {
   const out = new Array(items.length); let i = 0;
@@ -176,6 +179,7 @@ async function pollOfficial() {
     pct23: nat.valid23 ? (votes23ByGroup[k] || 0) / nat.valid23 * 100 : 0, forecast: P.FORECAST[k] || 0,
   })).filter(g => g.seats || g.votes || g.seats23 || g.forecast);
   delete nat.parties23;
+  lastOk = Date.now();
   const prev = STATE;
   STATE = { status: 'ok', fetchedAt: new Date().toISOString(), tookMs: Date.now() - t0, national: nat, provinces: provs, errors };
   detectChanges(prev, STATE);
