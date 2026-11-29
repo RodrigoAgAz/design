@@ -242,6 +242,7 @@ async function publish() {
   pushing = true;
   try {
     fs.writeFileSync(path.join(LIVE_DIR, 'live.json'), JSON.stringify(bundle()));
+    fs.writeFileSync(path.join(LIVE_DIR, 'stamp.json'), JSON.stringify({ fetchedAt: STATE.fetchedAt }));
     const snaps = fs.readdirSync(SNAP);
     fs.mkdirSync(path.join(LIVE_DIR, 'snapshots'), { recursive: true });
     for (const f of snaps) { const d = path.join(LIVE_DIR, 'snapshots', f); if (!fs.existsSync(d)) fs.copyFileSync(path.join(SNAP, f), d); }
@@ -267,6 +268,7 @@ function send(req, res, code, body, type = 'application/json', extra = {}) {
 const server = http.createServer(async (req, res) => {
   const u = new URL(req.url, 'http://x');
   try {
+    if (u.pathname === '/stamp.json') return send(req, res, 200, { fetchedAt: STATE.fetchedAt }, 'application/json', { 'cache-control': 'no-store' });
     if (u.pathname === '/live.json') return send(req, res, 200, bundle(), 'application/json', { 'cache-control': 'no-store' });
     if (u.pathname === '/api/state') return send(req, res, 200, { ...STATE, changes: CHANGES.slice(-50), lastChange: CHANGES[CHANGES.length - 1] || null, serverTime: new Date().toISOString() }, 'application/json', { 'cache-control': 'no-store' });
     if (u.pathname === '/api/meta') return send(req, res, 200, metaObj());

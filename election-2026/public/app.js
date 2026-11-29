@@ -33,7 +33,16 @@ async function boot() {
   for (const [k, label, color, bloc] of META.groups) G[k] = { key: k, label, color, bloc };
   drawMapBase();
   await refresh();
-  setInterval(refresh, 30000);
+  // cheap 10 s check of a tiny stamp file; full data only when the server has published new data
+  let lastFull = Date.now();
+  setInterval(async () => {
+    if (window.__replay || document.hidden) return;
+    try {
+      const st = await j(PAGES ? RAW + 'stamp.json?t=' + Date.now() : 'stamp.json');
+      if (!S || st.fetchedAt !== S.fetchedAt || Date.now() - lastFull > 60000) { lastFull = Date.now(); await refresh(); }
+    } catch (e) { if (Date.now() - lastFull > 30000) { lastFull = Date.now(); refresh(); } }
+  }, 10000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
   setInterval(tick, 1000);
 }
 
