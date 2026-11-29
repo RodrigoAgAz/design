@@ -147,7 +147,7 @@ let CHANGES = fs.existsSync(CHANGES_FILE) ? JSON.parse(fs.readFileSync(CHANGES_F
 let lastHash = null;
 let lastOk = Date.now(); let first403 = 0;
 // watchdog: if nothing succeeded for 2 min, exit so the supervisor loop restarts us clean
-setInterval(() => { if (Date.now() - lastOk > 120000) { log('watchdog: no successful poll for 2 min, exiting'); process.exit(1); } }, 15000).unref();
+setInterval(() => { if (Date.now() - lastOk > 120000) { log('watchdog: no successful poll for 2 min, exiting' + (first403 ? ' (HTTP 403: blocked)' : '')); process.exit(first403 ? 3 : 1); } }, 15000).unref();
 
 async function pool(items, n, fn) {
   const out = new Array(items.length); let i = 0;

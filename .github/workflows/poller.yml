@@ -1,9 +1,8 @@
 name: 29N live poller
 # Polls the official feed every 30 s and publishes to the live-data branch (read by the Pages app).
+# Disabled for automatic runs: the official site blocks GitHub Actions IP ranges (HTTP 403).
+# Manual start only.
 on:
-  push:
-    branches: [claude/spain-election-dashboard-ug76ez]
-    paths: ['election-2026/server.js', 'election-2026/lib/**', '.github/workflows/poller.yml']
   workflow_dispatch:
 concurrency:
   group: poller
@@ -38,7 +37,6 @@ jobs:
           end=$(( $(date +%s) + 340*60 ))
           while [ "$(date +%s)" -lt "$end" ]; do
             code=0; timeout $(( end - $(date +%s) )) node server.js || code=$?
-            if [ "$code" = 3 ]; then echo "official site blocks this runner IP; starting a fresh run"; break; fi
+            if [ "$code" = 3 ]; then echo "official site blocks this runner IP (HTTP 403); stopping"; exit 1; fi
             echo "restarting (exit $code)"; sleep 3
           done
-          gh workflow run poller.yml --ref "$GITHUB_REF_NAME"
