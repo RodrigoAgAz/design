@@ -276,10 +276,10 @@ $('#close').onclick = closeSheet; $('#prev').onclick = () => step(-1); $('#next'
 async function loadMuni(code) {
   const el = $('#muni'); if (!el) return;
   try {
-    const m = PAGES ? ((S.muni || {})[code] || { available: false, note: 'No municipality data in the official provincial feed yet.' }) : await j('api/muni?code=' + code);
+    const m = PAGES ? await j(RAW + 'muni/' + code + '.json?t=' + Math.floor(Date.now() / 60000)) : await j('api/muni?code=' + code);
     if (selected !== code) return;
     if (!m.available) { el.innerHTML = esc(m.note || 'Not available from the feed.'); return; }
-    el.outerHTML = `<div class="scroll" style="max-height:420px;overflow:auto"><table><thead><tr><th>Municipality</th><th>Counted</th><th>1st</th><th>%</th><th>2nd</th></tr></thead><tbody>${m.rows.map(r => `<tr><td>${esc(r.name)}</td><td>${f1(r.counted)}%</td><td>${esc(r.first || '–')}</td><td>${f1(r.firstPct)}</td><td>${esc(r.second || '')}</td></tr>`).join('')}</tbody></table></div><div class="src">${SRC} · fetched ${hhmm(m.fetchedAt)}</div>`;
+    el.outerHTML = `<div class="scroll" style="max-height:420px;overflow:auto"><table><thead><tr><th>Municipality</th><th>Counted</th><th>1st</th><th>%</th><th>2nd</th><th>%</th></tr></thead><tbody>${m.rows.map(r => `<tr><td>${esc(r.name)}</td><td>${f1(r.counted)}%</td><td>${esc(r.first || '–')}</td><td>${f1(r.firstPct)}</td><td>${esc(r.second || '')}</td><td>${r.second ? f1(r.secondPct) : ''}</td></tr>`).join('')}</tbody></table></div><div class="src">${SRC} · fetched ${hhmm(m.fetchedAt)}</div>`;
   } catch (e) { el.textContent = 'Municipality data unavailable (' + e.message + ')'; }
 }
 
