@@ -265,7 +265,8 @@ async function muni(code) {
 // ---------- publisher: push live bundle to the live-data branch (read by GitHub Pages app) ----------
 const { execFile } = require('child_process');
 const LIVE_DIR = process.env.LIVE_DIR || '/home/user/design-live';
-let pushing = false, lastPush = 0, lastSnapCount = 0;
+let pushing = false, lastPush = Date.now(), lastSnapCount = 0;
+setInterval(() => { if (process.env.PUBLISH !== '0' && fs.existsSync(path.join(LIVE_DIR, '.git')) && Date.now() - lastPush > 180000) { log('watchdog: no publish for 3 min, exiting'); process.exit(1); } }, 15000).unref();
 function bundle() {
   return { ...STATE, changes: CHANGES, lastChange: CHANGES[CHANGES.length - 1] || null, media: MEDIA, headlines: HEADLINES, snapshots: fs.readdirSync(SNAP).sort(), serverTime: new Date().toISOString() };
 }
