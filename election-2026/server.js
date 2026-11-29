@@ -34,6 +34,10 @@ async function getJSON(url, opts = {}) {
   return rawGet(url, opts);
 }
 async function rawGet(url, opts = {}) {
+  if (opts.official) { try { const v = await rawGet0(url, opts); first403 = 0; return v; } catch (e) { if (/HTTP 403/.test(e.message)) { first403 = first403 || Date.now(); if (Date.now() - first403 > 180000) { log('blocked: HTTP 403 for 3 min, exiting with code 3'); process.exit(3); } } throw e; } }
+  return rawGet0(url, opts);
+}
+async function rawGet0(url, opts = {}) {
   const ctl = new AbortController();
   const to = setTimeout(() => ctl.abort(), opts.timeout || 20000);
   try {
@@ -141,7 +145,7 @@ const LIVE_CHANGES = path.join(process.env.LIVE_DIR || '/home/user/design-live',
 if (!fs.existsSync(CHANGES_FILE) && fs.existsSync(LIVE_CHANGES)) fs.copyFileSync(LIVE_CHANGES, CHANGES_FILE); // resume change log after restart
 let CHANGES = fs.existsSync(CHANGES_FILE) ? JSON.parse(fs.readFileSync(CHANGES_FILE, 'utf8')) : [];
 let lastHash = null;
-let lastOk = Date.now();
+let lastOk = Date.now(); let first403 = 0;
 // watchdog: if nothing succeeded for 2 min, exit so the supervisor loop restarts us clean
 setInterval(() => { if (Date.now() - lastOk > 120000) { log('watchdog: no successful poll for 2 min, exiting'); process.exit(1); } }, 15000).unref();
 
@@ -289,7 +293,6 @@ async function pollMuni() {
       return { name: m.nombre, code: m.codigo, counted: pv(e.porcCensoNocheEscrutado) || 0, turnout: pv(e.participacion) || 0, first: ps[0]?.siglas || null, firstPct: ps[0]?.pct ?? null, second: ps[1]?.siglas || null, secondPct: ps[1]?.pct ?? null };
     }).sort((a, b) => a.name.localeCompare(b.name, 'es'));
     MUNI[sc.code] = { available: rows.length > 0, rows, fetchedAt: new Date().toISOString(), source: 'Ministerio del Interior', note: rows.length ? '' : 'No municipality rows in feed' };
-    fs.writeFileSync(path.join(dir, sc.code + '.json'), JSON.stringify(MUNI[sc.code]));
   } catch (e) { log('muni error', sc.name, e.message); }
 }
 async function muni(code) {
@@ -305,22 +308,33 @@ function bundle() {
   return { ...STATE, changes: CHANGES, lastChange: CHANGES[CHANGES.length - 1] || null, media: MEDIA, headlines: HEADLINES, snapshots: fs.readdirSync(SNAP).sort(), serverTime: new Date().toISOString() };
 }
 const git = (args) => new Promise((ok, ko) => execFile('git', args, { cwd: LIVE_DIR, timeout: 60000 }, (e, so, se) => e ? ko(new Error(se || e.message)) : ok(so)));
+const INSTANCE = process.env.INSTANCE || 'sandbox';
 async function publish() {
   if (process.env.PUBLISH === '0' || pushing || !fs.existsSync(path.join(LIVE_DIR, '.git'))) return;
   pushing = true;
   try {
+    // hot standby: if another instance published in the last 75 s, stay quiet
+    await git(['fetch', '-q', 'origin', 'live-data']);
+    let remote = {};
+    try { remote = JSON.parse(await git(['show', 'FETCH_HEAD:stamp.json'])); } catch (e) {}
+    if (remote.instance && remote.instance !== INSTANCE && Date.now() - new Date(remote.fetchedAt).getTime() < 75000) {
+      lastPush = Date.now(); // standby is healthy behaviour, not a stall
+      if (!publish.standbyLogged) { log('standby: ' + remote.instance + ' is publishing'); publish.standbyLogged = true; }
+      return;
+    }
+    publish.standbyLogged = false;
+    await git(['reset', '-q', '--hard', 'FETCH_HEAD']);
     fs.writeFileSync(path.join(LIVE_DIR, 'live.json'), JSON.stringify(bundle()));
-    fs.writeFileSync(path.join(LIVE_DIR, 'stamp.json'), JSON.stringify({ fetchedAt: STATE.fetchedAt }));
-    const snaps = fs.readdirSync(SNAP);
+    fs.writeFileSync(path.join(LIVE_DIR, 'stamp.json'), JSON.stringify({ fetchedAt: STATE.fetchedAt, instance: INSTANCE }));
     fs.mkdirSync(path.join(LIVE_DIR, 'snapshots'), { recursive: true });
-    for (const f of snaps) { const d = path.join(LIVE_DIR, 'snapshots', f); if (!fs.existsSync(d)) fs.copyFileSync(path.join(SNAP, f), d); }
+    for (const f of fs.readdirSync(SNAP)) { const d = path.join(LIVE_DIR, 'snapshots', f); if (!fs.existsSync(d)) fs.copyFileSync(path.join(SNAP, f), d); }
+    fs.mkdirSync(path.join(LIVE_DIR, 'muni'), { recursive: true });
+    for (const [code, m] of Object.entries(MUNI)) fs.writeFileSync(path.join(LIVE_DIR, 'muni', code + '.json'), JSON.stringify(m));
     fs.writeFileSync(path.join(LIVE_DIR, 'changes.json'), JSON.stringify(CHANGES));
     await git(['add', '-A']);
-    await git(['-c', 'user.name=election-bot', '-c', 'user.email=bot@localhost', 'commit', '-q', '-m', 'live ' + STATE.fetchedAt, '--allow-empty']);
-    try { await git(['push', '-q', 'origin', 'HEAD:live-data']); }
-    catch (e) { await git(['pull', '-q', '--rebase', '-X', 'theirs', 'origin', 'live-data']).catch(() => {}); await git(['push', '-q', 'origin', 'HEAD:live-data']); }
+    await git(['-c', 'user.name=election-bot', '-c', 'user.email=bot@localhost', 'commit', '-q', '-m', 'live ' + STATE.fetchedAt + ' ' + INSTANCE]);
+    await git(['push', '-q', 'origin', 'HEAD:live-data']);
     lastPush = Date.now();
-    log('published live-data');
   } catch (e) { log('publish error', String(e.message).slice(0, 300)); }
   finally { pushing = false; }
 }
